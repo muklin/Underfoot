@@ -1,32 +1,6 @@
 # Open decisions
 
-Four. Each has the options, what it costs, and a recommendation. When one is settled, write an ADR in `docs/adr/` and delete it from here. Settle them in order: 1 changes 2, 3 and 4.
-
-## 1. Classic party or Guild?
-
-| | A. Rival Colonies (Guild) | B. One shared party | C. Rival Colonies under one Household |
-|---|---|---|---|
-| Players | Each runs a Colony; 4-5 Colonies | All play one team of heroes | A, plus a shared threat that hits all |
-| Who runs the table | Rotating Encounter Master | One DM | Rotating Encounter Master |
-| Fits the concept text | Yes: "colony raiding colony", a Patron each | Loses rival towns and Patrons | Yes, and gives the Household teeth |
-| Fits existing code | Fully (one Guild per Player, 3-5 Guilds) | Breaks the standing rule | Fully |
-| Risk | Pure PvP can sour a friendly table | Becomes another dungeon crawl | More to run |
-
-**Recommendation: C.** Rival Colonies is what the concept already describes and what the game's rules require. The Household Clock supplies the shared pressure (the vacuum cleaner, the heating going off) so the table can also cooperate, ally, and lose together. Raids stay real; the Household is why a truce is sometimes the right move.
-
-Cheap test before committing: ask the table "would you rather win, or survive the spring clean?" If the answer is "both", it is C.
-
-## 2. Party-led or DM-led?
-
-A standing DM conflicts with the rule that the Encounter Master is a Player not involved in the Encounter. A fully DM-led game would need that DM to sit outside every Colony.
-
-| | Party-led | DM-led | Mixed |
-|---|---|---|---|
-| Prep | Players write threat and boon pairs (see `docs/reference/party-led-play-notes.md`) | One person prepares everything | Small DM prep, big Player input |
-| Encounter Master | Rotates by Tender | The DM | Rotates; DM runs the Household |
-| Weight on the one person | None | All of it | Moderate |
-
-**Recommendation: party-led, with the Household run by the seeded clock and not by a person.** Players supply the world's threats and boons in matched pairs (the notes' method); the Household Clock draws from them by seed; the Encounter Master runs only the Encounter in front of them. Nobody is the permanent DM, so nobody sits out of Colony play. If one Player really wants to DM, they can run the Household and no Colony: that is a table choice, not a rules change.
+Two. Each has the options, what it costs, and a recommendation. When one is settled, write an ADR in `docs/adr/` and delete it from here. Numbers stay fixed; 1 and 2 are settled in `docs/adr/0001-one-party-one-standing-dm.md`.
 
 ## 3. How many classes?
 

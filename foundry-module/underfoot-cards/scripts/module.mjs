@@ -1,0 +1,237 @@
+// Foundry entry: settings, Players' requests, macro commands, buttons.
+
+import { ID, applyMoves, ensureHands, loadData, readTable, refreshCards, saveState } from './store.mjs'
+import { apply, arrivals, bars, can, cardTitle, escape, roomName, twinText } from './table.mjs'
+import { mountTray, openHand, openManager, openPick, redraw, toggleTray } from './windows.mjs'
+
+const SOCKET = `module.${ID}`
+const REPLY_MS = 15000
+const pending = new Map()
+let data
+let queue = Promise.resolve()
+
+export const rightsOf = user => ({
+  isGM: user.isGM,
+  who: game.settings.get(ID, 'who'),
+})
+
+export async function table() {
+  data ??= await loadData()
+  return readTable(data)
+}
+
+// One change at a time, so two requests never act on the same cards.
+const inTurn = task => {
+  const result = queue.then(task)
+  queue = result.catch(() => {})
+  return result
+}
+
+const gmIds = () => game.users.filter(u => u.isGM).map(u => u.id)
+
+const BOONS = 'Underfoot Boons'
+
+// The Player's character, and a copy of the card's item on it.
+async function makeItem(user, card) {
+  const actor = user.character ?? game.actors.find(a => a.type === 'character' && a.testUserPermission(user, 'OWNER'))
+  if (!actor) throw new Error('you have no character to give it to')
+  const source = game.items.find(i => i.name === card.name && i.folder?.name === BOONS)
+  if (!source) throw new Error(`there is no item called "${card.name}" in the folder ${BOONS}`)
+  const data = source.toObject()
+  for (const key of ['_id', 'folder', 'ownership', 'sort']) delete data[key]
+  const [item] = await actor.createEmbeddedDocuments('Item', [data])
+  return { actor, item }
+}
+
+// Runs on a Gamemaster's screen only.
+async function perform(action, args, userId) {
+  const user = game.users.get(userId)
+  if (!user || !can(action, rightsOf(user))) throw new Error('you may not do that')
+  if (action === 'award') {
+    const winner = game.users.get(args.userId)
+    if (args.userId && (!winner || winner.isGM)) throw new Error('choose a Player')
+  }
+  const current = await table()
+  const result = apply(current, action, args, userId, user.isGM)
+  // The item comes first, so a missing item leaves the card in the hand.
+  const made = action === 'play' ? await makeItem(user, result.card) : null
+  try {
+    await applyMoves(current, result.moves)
+    await saveState(result.state)
+  } catch (error) {
+    await made?.item.delete()
+    throw error
+  }
+  if (made) {
+    await ChatMessage.implementation.create({
+      speaker: { alias: 'Underfoot' },
+      whisper: [...new Set([userId, ...gmIds()])],
+      content: `<p>${escape(user.name)} plays ${escape(cardTitle(result.card))}: ${escape(made.item.name)} is now in ${escape(made.actor.name)}'s inventory.</p>`,
+    })
+  }
+  if (action === 'award') {
+    const winner = game.users.get(args.userId)
+    await ChatMessage.implementation.create({
+      speaker: { alias: 'Underfoot' },
+      whisper: [...new Set([args.userId, ...gmIds()])],
+      content: `<p>${escape(winner.name)} wins ${escape(cardTitle(result.card))}: it is in their hand.</p>`,
+    })
+  }
+  if (action === 'draw') {
+    const { card } = result
+    await ChatMessage.implementation.create({
+      speaker: { alias: 'Encounter stack' },
+      whisper: args.showAll ? [] : [...new Set([userId, ...gmIds()])],
+      content: `<img src="${escape(card.img ?? '')}" alt=""><p><strong>${escape(cardTitle(card))}</strong></p><p>${escape(card.text)}</p>`
+        + (card.twin ? `<p>${escape(twinText(card))}</p>` : ''),
+    })
+  }
+  if (action === 'encounter') {
+    const list = cards => cards.map(c => escape(cardTitle(c))).join(' and ')
+    const out = result.drawn.filter(c => !result.kept.includes(c))
+    await ChatMessage.implementation.create({
+      speaker: { alias: 'Encounter' },
+      whisper: args.showAll ? [] : gmIds(),
+      content: `<p>${escape(roomName(args.room))}: drew ${list(result.drawn)}.</p>`
+        + (result.kept.length ? `<p><strong>The Encounter:</strong> ${list(result.kept)}.</p>`
+          : '<p><strong>Nothing remains.</strong> The Encounter ends: the party has free passage.</p>')
+        + (out.length && result.kept.length ? `<p>Discarded: ${list(out)}.</p>` : ''),
+    })
+  }
+  if (action === 'enter') {
+    await ChatMessage.implementation.create({
+      speaker: { alias: 'Underfoot' },
+      whisper: gmIds(),
+      content: `<p>Entering ${escape(roomName(args.room))}: ${result.card
+        ? `${escape(cardTitle(result.card))} joins the Deck.` : 'no Threat for this Room is left in the reserve.'}</p>`,
+    })
+  }
+  // The Gamemaster is told who added what; nobody else is.
+  if (action === 'pick') {
+    const { pair } = result
+    await ChatMessage.implementation.create({
+      speaker: { alias: 'Underfoot' },
+      whisper: gmIds(),
+      content: `<p>${escape(user.name)} added a Pair: ${escape(cardTitle(pair.boon))} and ${escape(cardTitle(pair.threat))}.</p>`,
+    })
+  }
+  return { name: result.card?.name }
+}
+
+// A Gamemaster acts directly. A Player asks the Gamemaster's screen to act.
+export function request(action, args = {}) {
+  if (game.user.isGM) return inTurn(() => perform(action, args, game.user.id))
+  const gm = game.users.activeGM
+  if (!gm) return Promise.reject(new Error('a Gamemaster must be connected'))
+  const id = foundry.utils.randomID()
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      pending.delete(id)
+      reject(new Error('the Gamemaster did not answer'))
+    }, REPLY_MS)
+    pending.set(id, { resolve, reject, timer })
+    game.socket.emit(SOCKET, { type: 'request', id, action, args }, { recipients: [gm.id] })
+  })
+}
+
+// `senderId` comes from the Foundry server, not from the message.
+async function receive(message, senderId) {
+  if (message.type === 'reply') {
+    const waiting = pending.get(message.id)
+    if (!waiting || !game.users.get(senderId)?.isGM) return
+    pending.delete(message.id)
+    clearTimeout(waiting.timer)
+    return message.error ? waiting.reject(new Error(message.error)) : waiting.resolve(message.result)
+  }
+  if (message.type !== 'request' || game.users.activeGM?.id !== game.user.id) return
+  const reply = { type: 'reply', id: message.id }
+  try {
+    reply.result = await inTurn(() => perform(message.action, message.args, senderId))
+  } catch (error) {
+    reply.error = error.message
+  }
+  game.socket.emit(SOCKET, reply, { recipients: [senderId] })
+}
+
+// Creates stacks, takes in new cards, refreshes card text.
+export function setup(newPlace) {
+  if (!game.user.isGM) return Promise.reject(new Error('a Gamemaster sets up the cards'))
+  return inTurn(async () => {
+    data = await loadData()
+    const current = readTable(data)
+    await refreshCards(current)
+    const result = arrivals(current, newPlace)
+    await applyMoves(current, result.moves)
+    await saveState(result.state)
+    return result.count
+  })
+}
+
+// Macro commands. Each runs with the rights of whoever triggers it.
+const api = {
+  open: () => openManager(),
+  pickWindow: () => openPick(),
+  draw: ({ room = '', showAll = false } = {}) => request('draw', { room, showAll }),
+  move: (cards, to, { top = false } = {}) => request('move', { keys: [cards].flat(), to, top }),
+  addToStack: (cards, options) => api.move(cards, 'stack', options),
+  addToDeck: cards => api.move(cards, 'deck'),
+  // Starts an Encounter in a Room: the Encounter draw. Chat goes to the Gamemaster, or to everyone.
+  encounter: (room, { showAll = false } = {}) => request('encounter', { room, showAll }),
+  // Plays a Boon from your own hand into the Discard, and puts its item in your character's inventory.
+  play: card => request('play', { key: card }),
+  // The last Encounter is defeated: a Boon that was in it goes into a Player's hand.
+  award: (card, userId) => request('award', { key: card, userId }),
+  // The party enters a Room: adds one Threat of that Room from the reserve to the Deck.
+  enterRoom: room => request('enter', { room }),
+  // Lets a Player add another Pair: a user id, or nothing for everyone.
+  resetPair: userId => request('reset', userId ? { userId } : { all: true }),
+}
+
+Hooks.once('init', () => {
+  const register = (name, options) => game.settings.register(ID, name, { scope: 'world', onChange: redraw, ...options })
+  // Who may open the card manager changes with this.
+  const rights = () => { redraw(); ui.controls?.render({ reset: true }) }
+  register('state', { config: false, type: Object, default: {} })
+  register('who', {
+    onChange: rights,
+    name: 'Who may draw and move cards',
+    config: true,
+    type: String,
+    default: 'gm',
+    choices: {
+      gm: 'Gamemaster only',
+      all: 'Any Player',
+    },
+  })
+  game.modules.get(ID).api = api
+})
+
+// One Gamemaster makes the hands: at start, and for each new Player.
+const makeHands = () => { if (game.users.activeGM?.id === game.user.id) inTurn(ensureHands).catch(() => {}) }
+Hooks.once('ready', () => { game.socket.on(SOCKET, receive); makeHands(); mountTray() })
+Hooks.on('createUser', makeHands)
+
+// Foundry's own Draw, Pass and Deal buttons keep the same rule: no Threat goes into a hand.
+function refuse(stacks, cards) {
+  if (!stacks.some((stack, i) => stack.getFlag(ID, 'role') === 'hand'
+    && cards[i].some(card => bars(card.flags?.[ID]?.side, 'hand:')))) return true
+  ui.notifications.warn('Underfoot: only a Boon can go into a hand.')
+  return false
+}
+Hooks.on('passCards', (_from, to, { toCreate }) => refuse([to], [toCreate]))
+Hooks.on('dealCards', (_from, to, { toCreate }) => refuse(to, toCreate))
+
+for (const hook of ['createCard', 'updateCard', 'deleteCard']) Hooks.on(hook, () => redraw())
+
+Hooks.on('getSceneControlButtons', controls => {
+  const tools = controls.tokens?.tools
+  if (!tools) return
+  const button = (name, title, icon, open, visible = true) => {
+    tools[name] = { name, title, icon, button: true, visible, order: Object.keys(tools).length, onChange: open }
+  }
+  button('underfootPick', 'Pick a Pair', 'fa-solid fa-hand-sparkles', () => openPick())
+  button('underfootHand', 'My hand', 'fa-solid fa-hand', () => toggleTray(), !game.user.isGM)
+  const rights = rightsOf(game.user)
+  button('underfootCards', 'Underfoot cards', 'fa-solid fa-layer-group', () => openManager(),
+    can('draw', rights) || can('move', rights))
+})

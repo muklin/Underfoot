@@ -19,10 +19,10 @@ Read `CONTEXT.md` (Room, Route, Nook, Warm spot, Household Clock, Big Event) and
    - Druid: plants, damp, mould, the airing cupboard garden.
    - Fighter: chokepoints, doors, Routes worth holding.
    A class nobody picked is not removed. It only loses its weight.
-3. **Nooks.** Put each Colony's Nook where it chose. No two share a Room unless both asked to.
+3. **Nooks.** Put each Colony's Nook where it chose. Shared Village: all Nooks in one Room. Spread: no two share a Room unless both asked to. Draw other Villages from `docs/world/village-styles.md`.
 4. **Warm spots.** One per Colony, plus one more than the number of Colonies: more spots than a Colony can hold alone, fewer than all of them can.
 5. **Household Clock.** Make a calendar for one Month (see `CONTEXT.md`): who is home each Day, when the heating changes, the weekly clean, one Big Event. Put the Big Event where a Colony that watches the clock can see it three Days before.
-6. **Threat and boon deck.** Take the Players' pairs and the four facilitator pairs. Shuffle with the seed. Do not tell the Players which are whose.
+6. **Encounter stack.** Run `node tools/deck.mjs check` and report cards per Room. Draws follow `docs/deck/rules.md`. Do not tell the Players who picked which card.
 7. **Hooks.** Write three hooks of four sentences or less, each built on a hope or fear in the brief.
 8. **Audit.** Check: connected graph, every Colony reaches a Warm spot, no Route is closed on Day one in both directions at once, a Big Event is readable in advance. Report what failed.
 

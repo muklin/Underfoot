@@ -1,0 +1,10 @@
+{
+  "id": "underfoot-cards",
+  "title": "Underfoot Cards",
+  "description": "Boon and Threat cards: Deck, Encounter stack, Pairs and seeded draws.",
+  "version": "0.1.0",
+  "compatibility": { "minimum": "13", "verified": "13.351" },
+  "esmodules": ["scripts/module.mjs"],
+  "styles": ["styles.css"],
+  "socket": true
+}

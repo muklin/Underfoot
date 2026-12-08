@@ -1,0 +1,31 @@
+.underfoot-cards .window-content > div { display: flex; flex-direction: column; gap: 8px; min-height: 0; height: 100%; }
+.underfoot-cards .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.underfoot-cards .bar button { flex: 0 0 auto; width: auto; }
+.underfoot-cards nav button.on { outline: 2px solid var(--color-border-highlight, orange); }
+.underfoot-cards ul.cards, .underfoot-cards ol.cards { flex: 1; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.underfoot-cards .cards li { padding: 4px 0; border-bottom: 1px solid var(--color-border-light-2, #8884); }
+.underfoot-cards .cards li[hidden] { display: none; }
+.underfoot-cards .cards span { display: block; opacity: 0.8; }
+.underfoot-cards em.boon { color: #3a8f5a; }
+.underfoot-cards em.threat { color: #c0463a; }
+.underfoot-cards .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-height: 0; }
+.underfoot-cards ul.choices { margin: 0; padding: 0; list-style: none; max-height: 18em; overflow-y: auto; }
+.underfoot-cards ul.choices li[hidden] { display: none; }
+.underfoot-cards ul.choices label { display: block; padding: 3px 6px; cursor: pointer; }
+.underfoot-cards ul.choices input { position: absolute; opacity: 0; pointer-events: none; }
+.underfoot-cards ul.choices li:has(input:checked) label { outline: 2px solid var(--color-border-highlight, orange); }
+.underfoot-cards [data-text] { white-space: pre-line; opacity: 0.85; margin: 0; }
+.underfoot-cards ul.hand li { display: flex; gap: 10px; align-items: flex-start; }
+.underfoot-cards img.face { width: 84px; flex: 0 0 auto; border-radius: 6px; cursor: zoom-in; }
+/* The hand: a fan at the bottom of the screen. A hovered card stays put and fades; a large copy shows above it. */
+#underfoot-hand { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); display: flex; align-items: flex-end; height: 120px; z-index: 60; pointer-events: none; }
+#underfoot-hand[hidden] { display: none; }
+#underfoot-hand .uf-card { position: relative; width: 140px; margin: 0 -34px; pointer-events: auto; cursor: pointer; transform-origin: 50% 180%; transform: translateY(calc(var(--d) * 7px)) rotate(calc(var(--r) * 1deg)); transition: transform 0.15s ease; }
+#underfoot-hand .uf-card img { display: block; width: 100%; border-radius: 8px; box-shadow: 0 4px 12px #000b; }
+#underfoot-hand .uf-card[data-side="threat"] { cursor: default; }
+#underfoot-hand .uf-card:hover { z-index: 10; }
+#underfoot-hand .uf-card img.small { transition: opacity 0.15s ease; }
+#underfoot-hand .uf-card:hover img.small { opacity: 0.4; }
+/* The large copy never takes the pointer, so it cannot end the hover that shows it. */
+#underfoot-hand .uf-card img.big { position: absolute; left: 50%; bottom: calc(100% + 20px); width: 266px; max-width: none; transform: translateX(-50%) rotate(calc(var(--r) * -1deg)); pointer-events: none; visibility: hidden; opacity: 0; transition: opacity 0.15s ease; }
+#underfoot-hand .uf-card:hover img.big { visibility: visible; opacity: 1; }

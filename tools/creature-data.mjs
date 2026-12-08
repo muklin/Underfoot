@@ -1,0 +1,652 @@
+// Stat blocks. Edit here, then: node tools/creatures.mjs
+// abil is Str Dex Con Int Wis Cha. mm is real body length, legs and tail left out.
+// mm sets the size on the map. build is the tuned size: it sets the hit die, or a
+// swarm's area (docs/adr/0002). atk and dpr are what the rating check reads.
+// Translated blocks derive from the System Reference Document 5.2.
+
+const SWARM = {
+  res: 'Bludgeoning, Piercing, Slashing',
+  cond: 'Charmed, Frightened, Grappled, Paralyzed, Petrified, Prone, Restrained, Stunned',
+}
+const swarmTrait = one => ['Swarm', `The swarm can occupy another creature's space and vice versa, and can move through any opening large enough for one ${one}. It can't regain Hit Points or gain Temporary Hit Points.`]
+const SPIDER_CLIMB = ['Spider Climb', 'It climbs difficult surfaces, ceilings included, with no ability check.']
+const WEB_WALKER = ['Web Walker', 'It ignores movement restrictions caused by webs, and knows where any creature touching the same web is.']
+const PACK = ['Pack Tactics', "It has Advantage on an attack roll against a creature if an ally of it is within 5 feet of that creature and isn't Incapacitated."]
+const FLYBY = ['Flyby', "It provokes no Opportunity Attack when it flies out of an enemy's reach."]
+const SLIME = ['Slime Trail', 'Ground it has crossed is Difficult Terrain.']
+const WEB = 'Restrained until the web is destroyed (AC 10; HP 5; Vulnerability to Fire; Immunity to Poison and Psychic).'
+const STICKY_FEET = ['Sticky Feet', 'It climbs difficult surfaces, ceilings and glass included, with no ability check.']
+const SHED_TAIL = ['Shed Tail', '*Trigger:* an attack roll hits it. *Response:* it drops its twitching tail and moves up to 15 feet without provoking Opportunity Attacks. It does this once.']
+const LIZARD_ATTACKS = [
+  ['Multiattack', 'One Bite and one Tail Sweep.'],
+  ['Bite', '*Melee Attack Roll:* +5, reach 5 ft. 12 (2d8 + 3) Piercing damage. A Large or smaller target is Grappled (escape 13).'],
+  ['Tail Sweep', '*Melee Attack Roll:* +5, reach 10 ft. 8 (1d10 + 3) Bludgeoning damage.'],
+]
+
+export const creatures = [
+  // ---------- translated ----------
+  {
+    name: 'Mosquito', from: ['Stirge', 'Small', 0.125], cr: 0.125, build: 'Tiny', mm: 6, group: 'other',
+    ac: 13, hd: 2, abil: '4 16 11 2 8 6', speed: '10 ft., fly 40 ft.', senses: 'Darkvision 60 ft.',
+    actions: [['Proboscis', '*Melee Attack Roll:* +5, reach 5 ft. 6 (1d6 + 3) Piercing damage, and the mosquito attaches. While attached it cannot make this attack, and the target takes 5 (2d4) Necrotic damage at the start of each of the mosquito\'s turns. The mosquito detaches by spending 5 feet of movement; the target or a creature within 5 feet of it can pull it off as an action.']],
+    atk: 5, dpr: 6, rooms: 'Bedroom, Bathroom, Garden', way: 'smoke, nets, a covered lamp',
+    changed: 'size',
+  },
+  {
+    name: 'White-footed House Ant', from: ['Giant Rat', 'Small', 0.125], cr: 0.125, build: 'Tiny', mm: 3, group: 'other',
+    ac: 13, hd: 3, abil: '7 16 11 2 10 4', speed: '30 ft., climb 30 ft.', skills: { Perception: 2 }, senses: 'Darkvision 60 ft.',
+    traits: [PACK],
+    actions: [['Mandibles', '*Melee Attack Roll:* +5, reach 5 ft. 5 (1d4 + 3) Piercing damage.']],
+    atk: 5, dpr: 5, rooms: 'Kitchen, Pantry, Utility Room, Garden', way: 'wash the scent trail; drop food elsewhere',
+    changed: 'size; mandibles for bite',
+  },
+  {
+    name: 'Earwig', from: ['Giant Crab', 'Medium', 0.125], cr: 0.125, build: 'Small', mm: 14, group: 'other',
+    ac: 15, hd: 4, abil: '13 13 11 1 9 3', speed: '30 ft., climb 30 ft.', skills: { Stealth: 3 }, senses: 'Blindsight 30 ft.',
+    actions: [['Pincers', '*Melee Attack Roll:* +3, reach 5 ft. 4 (1d6 + 1) Bludgeoning damage. A Medium or smaller target is Grappled (escape 11). The earwig holds one creature at a time.']],
+    atk: 3, dpr: 4, rooms: 'Shed, Garden', way: 'offer a dark damp crack; it prefers hiding',
+    changed: 'size; one pair of pincers, one grapple; Amphibious removed',
+  },
+  {
+    name: 'Cleg', from: ['Blood Hawk', 'Small', 0.125], cr: 0.125, build: 'Small', mm: 10, group: 'other',
+    ac: 12, hd: 2, abil: '6 14 10 3 14 5', speed: '10 ft., fly 60 ft.', skills: { Perception: 6 },
+    traits: [PACK],
+    actions: [['Slicing Mouthparts', '*Melee Attack Roll:* +4, reach 5 ft. 4 (1d4 + 2) Slashing damage, or 6 (1d8 + 2) Slashing damage if the target is Bloodied.']],
+    atk: 4, dpr: 4, rooms: 'Garden', way: 'cover skin; move indoors',
+    changed: 'horsefly; slashing, not piercing',
+  },
+  {
+    name: 'House Hopper', from: ['Giant Wolf Spider', 'Medium', 0.25], cr: 0.25, build: 'Small', mm: 6, group: 'spider',
+    ac: 13, hd: 3, abil: '12 16 13 3 12 4', speed: '40 ft., climb 40 ft.', skills: { Perception: 3, Stealth: 7 },
+    traits: [SPIDER_CLIMB, ['Standing Leap', 'Its Long Jump is up to 20 feet with no run.']],
+    actions: [['Bite', '*Melee Attack Roll:* +5, reach 5 ft. 5 (1d4 + 3) Piercing damage plus 5 (2d4) Poison damage.']],
+    atk: 5, dpr: 10, rooms: 'Shed, Living Room sill', way: 'it watches before it jumps; hold its gaze and back away',
+    changed: 'size; leaps; day eyes, no darkvision or blindsight',
+  },
+  {
+    name: 'Pantry Moth Cloud', from: ['Swarm of Bats', 'Large', 0.25], cr: 0.25, build: 'Medium', swarm: true, mm: 7, group: 'other',
+    ac: 12, hd: 3, abil: '5 15 10 2 12 4', speed: '5 ft., fly 30 ft.', senses: 'Blindsight 60 ft.', ...SWARM,
+    traits: [swarmTrait('moth')],
+    actions: [['Flurry', '*Melee Attack Roll:* +4, reach 5 ft. 5 (2d4) Bludgeoning damage, or 2 (1d4) Bludgeoning damage if the swarm is Bloodied.']],
+    atk: 4, dpr: 5, rooms: 'Pantry', way: 'shut the sack; a light elsewhere draws them off',
+    changed: 'size; battering wings, not bites',
+  },
+  {
+    name: 'Grass Grub', from: ['Giant Badger', 'Medium', 0.25], cr: 0.25, build: 'Medium', mm: 20, group: 'other',
+    ac: 13, hd: 2, abil: '13 10 17 2 12 5', speed: '20 ft., burrow 10 ft.', skills: { Perception: 3 }, senses: 'Darkvision 60 ft.', res: 'Poison',
+    actions: [['Bite', '*Melee Attack Roll:* +3, reach 5 ft. 6 (2d4 + 1) Piercing damage.']],
+    atk: 3, dpr: 6, rooms: 'Garden', way: 'stay off the soft soil',
+    changed: 'beetle grub; slow on the surface',
+  },
+  {
+    name: 'Pseudoscorpion', from: ['Pseudodragon', 'Small', 0.25], cr: 0.25, build: 'Tiny', mm: 3, group: 'other',
+    ac: 14, hd: 3, abil: '6 15 13 2 12 6', speed: '20 ft., climb 20 ft.', skills: { Perception: 5, Stealth: 4 }, senses: 'Blindsight 10 ft., Darkvision 60 ft.',
+    traits: [['Hitch a Ride', 'It can cling to a larger flying creature and travel with it.']],
+    actions: [
+      ['Multiattack', 'Two Pincer attacks.'],
+      ['Pincer', '*Melee Attack Roll:* +4, reach 5 ft. 4 (1d4 + 2) Piercing damage.'],
+      ['Venom Claw', '*Constitution Saving Throw:* 12, one creature it can sense within 5 feet. *Failure:* 5 (2d4) Poison damage, and Poisoned for 1 hour. *Failure by 5 or more:* also Unconscious while Poisoned, until it takes damage or a creature within 5 feet uses an action to wake it.'],
+    ],
+    atk: 4, dpr: 8, rooms: 'Pantry, Attic, old paper', way: 'it hunts mites and booklice; leave it its shelf',
+    changed: 'size; no flight, speech or magic resistance',
+    synergy: ['Bluebottle', 'One rides clamped to a fly\'s leg. Down the fly and the passenger steps off, wherever that is.'],
+  },
+  {
+    name: 'Southern Ant', from: ['Wolf', 'Medium', 0.25], cr: 0.25, build: 'Small', mm: 4, group: 'other',
+    ac: 12, hd: 3, abil: '14 15 12 3 12 6', speed: '40 ft., climb 40 ft.', skills: { Perception: 5, Stealth: 4 }, senses: 'Darkvision 60 ft.',
+    traits: [PACK],
+    actions: [['Bite', '*Melee Attack Roll:* +4, reach 5 ft. 5 (1d6 + 2) Piercing damage. A Medium or smaller creature has the Prone condition.']],
+    atk: 4, dpr: 5, rooms: 'Garden', way: 'stay off their trail; trade honeydew',
+    changed: 'size',
+  },
+  {
+    name: 'Crab Spider', from: ['Panther', 'Medium', 0.25], cr: 0.25, build: 'Small', mm: 10, group: 'spider',
+    ac: 13, hd: 4, abil: '14 16 10 3 14 7', speed: '30 ft., climb 30 ft.', skills: { Perception: 4, Stealth: 6 },
+    traits: [['Petal Coat', 'It takes the colour of the flower it sits on.']],
+    actions: [['Seize', '*Melee Attack Roll:* +5, reach 5 ft. 6 (1d6 + 3) Piercing damage.']],
+    bonus: [['Nimble Escape', 'It takes the Disengage or Hide action.']],
+    atk: 5, dpr: 6, rooms: 'Garden, cut flowers indoors', way: 'it does not leave its flower; pick another',
+    changed: 'size; slower; colour trait',
+  },
+  {
+    name: 'Common Wasp', from: ['Giant Wasp', 'Medium', 0.5], cr: 0.5, build: 'Small', mm: 15, group: 'bee',
+    ac: 13, hd: 6, abil: '10 14 10 1 10 3', speed: '10 ft., fly 50 ft.',
+    traits: [FLYBY],
+    actions: [['Sting', '*Melee Attack Roll:* +4, reach 5 ft. 5 (1d6 + 2) Piercing damage plus 5 (2d4) Poison damage.']],
+    atk: 4, dpr: 10, rooms: 'Attic, Shed, Garage, Garden', way: 'sweet bait elsewhere; smoke',
+    changed: 'size',
+  },
+  {
+    name: 'Spiderling Hatch', from: ['Swarm of Insects', 'Medium', 0.5], cr: 0.5, build: 'Medium', swarm: true, mm: 2, group: 'spider',
+    ac: 11, hd: 3, abil: '3 13 14 1 7 1', speed: '20 ft., climb 20 ft.', senses: 'Blindsight 30 ft.', ...SWARM,
+    traits: [SPIDER_CLIMB, swarmTrait('spiderling')],
+    actions: [['Bites', '*Melee Attack Roll:* +3, reach 5 ft. 6 (2d4 + 1) Poison damage, or 3 (1d4 + 1) Poison damage if the swarm is Bloodied.']],
+    atk: 3, dpr: 6, rooms: 'any dark corner with an egg sac', way: 'fire, water, or leave the sac shut',
+    changed: 'spiders; climbs instead of flies',
+  },
+  {
+    name: 'Banded Tunnelweb', from: ['Crocodile', 'Large', 0.5], cr: 0.5, build: 'Medium', mm: 20, group: 'spider',
+    ac: 12, hd: 3, abil: '15 10 13 2 10 5', speed: '20 ft., climb 20 ft.', skills: { Stealth: 2 }, senses: 'Darkvision 60 ft.',
+    traits: [['Tripwires', 'It knows where any creature touching its silk lines is.']],
+    actions: [['Fang Grab', '*Melee Attack Roll:* +4, reach 5 ft. 6 (1d8 + 2) Piercing damage. A Medium or smaller target is Grappled (escape 12) and Restrained while Grappled.']],
+    atk: 4, dpr: 6, rooms: 'wall cracks, Basement, Shed, Garage', way: 'step over the lines; twang one to see it coming',
+    changed: 'size; silk tripwires for Hold Breath; climbs instead of swims',
+  },
+  {
+    name: 'Silverfish', from: ['Rust Monster', 'Medium', 0.5], cr: 0.5, build: 'Small', mm: 11, group: 'other',
+    ac: 14, hd: 7, abil: '13 12 13 2 13 6', speed: '40 ft., climb 40 ft.', senses: 'Darkvision 60 ft.',
+    traits: [['Starch Scent', 'It knows where paper, cloth and glue are within 30 feet.']],
+    actions: [
+      ['Multiattack', 'One Bite and two Nibbles.'],
+      ['Bite', '*Melee Attack Roll:* +3, reach 5 ft. 5 (1d8 + 1) Piercing damage.'],
+      ['Nibble', '*Dexterity Saving Throw:* 11, a creature within 5 feet wearing or carrying nonmagical paper, cloth or leather (armor or weapon). *Failure:* the object takes a -1 penalty to the AC it offers or to its attack rolls. Armor is destroyed if its AC falls to 10; a weapon is destroyed at -5. Mending removes the penalty.'],
+      ['Devour', 'It destroys a 1-foot cube of unattended nonmagical paper, cloth or leather within 5 feet.'],
+    ],
+    reactions: [['Reflex Nibble', '*Trigger:* an attack roll hits it. *Response:* it uses Nibble.']],
+    atk: 3, dpr: 5, rooms: 'Bathroom, Airing Cupboard, any paper store', way: 'throw it something starchy',
+    changed: 'size; eats paper, cloth and leather instead of metal',
+    synergy: ['House Centipede', 'Where silverfish graze, a centipede waits. Silverfish all gone at once means it is near.'],
+  },
+  {
+    name: 'Grey House Spider', from: ['Giant Spider', 'Large', 1], cr: 1, build: 'Small', mm: 15, group: 'spider',
+    ac: 14, hd: 6, abil: '14 16 12 2 11 4', speed: '30 ft., climb 30 ft.', skills: { Perception: 4, Stealth: 7 }, senses: 'Darkvision 60 ft.',
+    traits: [SPIDER_CLIMB, WEB_WALKER],
+    actions: [
+      ['Bite', '*Melee Attack Roll:* +5, reach 5 ft. 7 (1d8 + 3) Piercing damage plus 7 (2d6) Poison damage.'],
+      ['Silk Flick (Recharge 5–6)', `*Dexterity Saving Throw:* 13, one creature it can see within 30 feet. *Failure:* ${WEB}`],
+    ],
+    atk: 5, dpr: 14, rooms: 'Living Room, Bedroom, Bathroom, Hall and Stairs', way: 'cut and run; leave it a better meal',
+    changed: 'size; web range 60 to 30 ft.',
+    synergy: ['Bluebottle', 'Flies held in the web break free as the Folk arrive, and blunder into the feeding spider. It stops feeding and starts looking.'],
+  },
+  {
+    name: 'Wolf Spider', from: ['Tiger', 'Large', 1], cr: 1, build: 'Medium', mm: 25, group: 'spider',
+    ac: 13, hd: 5, abil: '17 16 14 3 12 8', speed: '40 ft., climb 40 ft.', skills: { Perception: 3, Stealth: 7 }, senses: 'Darkvision 60 ft.',
+    traits: [SPIDER_CLIMB],
+    actions: [['Fangs', '*Melee Attack Roll:* +5, reach 5 ft. 10 (2d6 + 3) Piercing damage. A Large or smaller creature has the Prone condition.']],
+    bonus: [['Nimble Escape', 'It takes the Disengage or Hide action.']],
+    atk: 5, dpr: 10, rooms: 'Garden, Shed, Garage', way: 'put out lights and stay still',
+    changed: 'size; fangs for claws; climbs',
+  },
+  {
+    name: 'Argentine Ant Column', from: ['Swarm of Piranhas', 'Medium', 1], cr: 1, build: 'Medium', swarm: true, mm: 3, group: 'other',
+    ac: 13, hd: 8, abil: '13 16 9 1 7 2', speed: '40 ft., climb 40 ft.', senses: 'Darkvision 60 ft.', ...SWARM,
+    traits: [swarmTrait('ant')],
+    actions: [['Bites', '*Melee Attack Roll:* +5 (with Advantage if the target is missing any Hit Points), reach 5 ft. 8 (2d4 + 3) Piercing damage, or 5 (1d4 + 3) Piercing damage if the swarm is Bloodied.']],
+    atk: 5, dpr: 8, rooms: 'Kitchen, Pantry, Garden', way: 'wash the trail; redirect it to other food',
+    changed: 'ants on land; no water breathing',
+  },
+  {
+    name: 'Garden Orb Weaver', from: ['Ettercap', 'Medium', 2], cr: 2, build: 'Small', mm: 15, group: 'spider',
+    ac: 13, hd: 10, abil: '14 15 13 2 12 8', speed: '30 ft., climb 30 ft.', skills: { Perception: 3, Stealth: 4, Survival: 3 }, senses: 'Darkvision 60 ft.',
+    traits: [SPIDER_CLIMB, WEB_WALKER],
+    actions: [
+      ['Multiattack', 'One Bite and one Hooked Legs.'],
+      ['Bite', '*Melee Attack Roll:* +4, reach 5 ft. 5 (1d6 + 2) Piercing damage plus 2 (1d4) Poison damage, and Poisoned until the start of the spider\'s next turn.'],
+      ['Hooked Legs', '*Melee Attack Roll:* +4, reach 5 ft. 7 (2d4 + 2) Slashing damage.'],
+      ['Web Strand (Recharge 5–6)', '*Dexterity Saving Throw:* 12, one Large or smaller creature it can see within 30 feet. *Failure:* Restrained until the web is destroyed (AC 10; HP 5; Vulnerability to Fire; Immunity to Bludgeoning, Poison and Psychic).'],
+    ],
+    bonus: [['Reel', 'It pulls one creature Restrained by its Web Strand, within 30 feet, up to 25 feet toward itself.']],
+    atk: 4, dpr: 14, rooms: 'Garden, Shed window', way: 'cut an anchor line; it rebuilds before it chases',
+    changed: 'size; legs for claws; beast mind',
+  },
+  {
+    name: "Devil's Coach Horse", from: ['Ankheg', 'Large', 2], cr: 2, build: 'Medium', mm: 20, group: 'other',
+    ac: 14, hd: 7, abil: '17 11 14 1 13 6', speed: '40 ft., climb 20 ft.', senses: 'Darkvision 60 ft., Tremorsense 30 ft.',
+    traits: [['Raised Tail', 'It arches its tail over its back before it sprays.']],
+    actions: [
+      ['Bite', '*Melee Attack Roll:* +5 (with Advantage if it is grappling the target), reach 5 ft. 10 (2d6 + 3) Slashing damage plus 3 (1d6) Acid damage. A Large or smaller target is Grappled (escape 13).'],
+      ['Foul Spray (Recharge 6)', '*Dexterity Saving Throw:* 12, each creature in a 15-foot-long, 5-foot-wide Line. *Failure:* 14 (4d6) Acid damage. *Success:* half.'],
+    ],
+    atk: 5, dpr: 18, rooms: 'Garden, Basement, Shed', way: 'back off when the tail rises',
+    changed: 'size; shorter spray; no tunnelling',
+  },
+
+  // ---------- new ----------
+  {
+    name: 'Slater', cr: 0.125, build: 'Small', mm: 14, group: 'other',
+    ac: 15, hd: 2, abil: '10 8 12 1 10 2', speed: '20 ft., climb 20 ft.', senses: 'Blindsight 10 ft.',
+    actions: [['Nibble', '*Melee Attack Roll:* +2, reach 5 ft. 2 (1d4) Piercing damage.']],
+    bonus: [['Roll Up', 'Until the start of its next turn: AC 19, Speed 0.']],
+    atk: 2, dpr: 2, rooms: 'Hall and Stairs, Utility Room, Basement', way: 'roll it aside',
+  },
+  {
+    name: 'House Borer Grub', cr: 0.125, build: 'Tiny', mm: 5, group: 'other',
+    ac: 11, hd: 3, abil: '12 10 12 2 10 5', speed: '10 ft., burrow 15 ft., climb 10 ft.', senses: 'Blindsight 30 ft. (blind beyond it)',
+    traits: [['Wood Eater', 'It deals double damage to wooden objects and structures.']],
+    actions: [['Gnaw', '*Melee Attack Roll:* +3, reach 5 ft. 3 (1d4 + 1) Slashing damage.']],
+    atk: 3, dpr: 3, rooms: 'old floorboards, furniture, Wall space', way: 'give it wood',
+  },
+  {
+    name: 'Cat Flea', cr: 0.125, build: 'Tiny', mm: 3, group: 'other',
+    ac: 14, hd: 2, abil: '6 15 12 1 10 2', speed: '20 ft.', res: 'Bludgeoning', senses: 'Blindsight 30 ft.',
+    traits: [['Flea Leap', 'Its Long Jump is up to 30 feet with no run.']],
+    actions: [['Bite', '*Melee Attack Roll:* +4, reach 5 ft. 4 (1d4 + 2) Piercing damage.']],
+    atk: 4, dpr: 4, rooms: 'Living Room, pet beds', way: 'water; a warmer host',
+  },
+  {
+    name: 'Bluebottle', cr: 0.125, build: 'Small', mm: 12, group: 'other',
+    ac: 12, hd: 3, abil: '8 15 10 1 10 2', speed: '10 ft., fly 40 ft.', skills: { Perception: 4 },
+    traits: [FLYBY, ['Drone', 'It is heard 60 feet away.']],
+    actions: [['Buffet', '*Melee Attack Roll:* +4, reach 5 ft. 4 (1d4 + 2) Bludgeoning damage.']],
+    atk: 4, dpr: 4, rooms: 'Kitchen, any open window', way: 'open the way to the light',
+  },
+  {
+    name: 'Carpet Beetle Grub', cr: 0.125, build: 'Tiny', mm: 5, group: 'other',
+    ac: 11, hd: 3, abil: '10 10 14 1 8 2', speed: '15 ft., climb 15 ft.',
+    traits: [['Barbed Hairs', 'A creature that touches it, or hits it with a melee attack from within 5 feet, takes 2 (1d4) Piercing damage.']],
+    actions: [['Chew', '*Melee Attack Roll:* +2, reach 5 ft. 2 (1d4) Piercing damage.']],
+    atk: 2, dpr: 4, rooms: 'Living Room, Bedroom', way: 'walk round it',
+  },
+  {
+    name: 'Harvestman', cr: 0.125, build: 'Tiny', mm: 7, group: 'other',
+    ac: 13, hd: 3, abil: '4 14 10 1 10 2', speed: '40 ft., climb 40 ft.',
+    traits: [['Stilts', 'Its legs span far past its body; it steps over Difficult Terrain.']],
+    actions: [['Pinch', '*Melee Attack Roll:* +4, reach 5 ft. 4 (1d4 + 2) Piercing damage.']],
+    reactions: [['Shed a Leg', '*Trigger:* an attack roll hits it. *Response:* it drops a leg and moves up to 10 feet without provoking Opportunity Attacks.']],
+    atk: 4, dpr: 4, rooms: 'Shed, Garage, Garden', way: 'it wants to leave; let it',
+  },
+  {
+    name: 'Bed Bug', cr: 0.125, build: 'Tiny', mm: 5, group: 'other',
+    ac: 13, hd: 2, abil: '8 14 12 1 10 2', speed: '20 ft., climb 20 ft.', skills: { Stealth: 4 }, senses: 'Darkvision 60 ft.',
+    traits: [['Painless Bite', 'A sleeping creature it bites does not wake.']],
+    actions: [['Bite', '*Melee Attack Roll:* +4, reach 5 ft. 4 (1d4 + 2) Piercing damage.']],
+    atk: 4, dpr: 4, rooms: 'Bedroom', way: 'bright light; sleep elsewhere',
+  },
+  {
+    name: 'Brandling Worm', cr: 0.25, build: 'Large', mm: 60, group: 'other',
+    ac: 9, hd: 4, abil: '14 6 14 1 8 2', speed: '20 ft., burrow 20 ft.', senses: 'Tremorsense 60 ft. (no eyes)',
+    traits: [
+      ['Slick', 'It has Advantage on checks and saving throws to escape being Grappled or Restrained.'],
+      ['Foul Ooze (1/Day)', 'When first Bloodied it weeps yellow slime. *Constitution Saving Throw:* 12, each creature within 5 feet. *Failure:* Poisoned until the end of its next turn.'],
+    ],
+    actions: [['Heave', '*Melee Attack Roll:* +4, reach 5 ft. 5 (1d6 + 2) Bludgeoning damage.']],
+    atk: 4, dpr: 5, rooms: 'Garden compost, Shed', way: 'stand still; it hunts nobody',
+  },
+  {
+    name: 'Cellar Spider', cr: 0.25, build: 'Small', mm: 9, group: 'spider',
+    ac: 13, hd: 3, abil: '6 16 10 1 10 2', speed: '30 ft., climb 30 ft.', skills: { Stealth: 5 }, senses: 'Darkvision 60 ft.',
+    traits: [SPIDER_CLIMB, WEB_WALKER],
+    actions: [
+      ['Bite', '*Melee Attack Roll:* +5, reach 10 ft. 5 (1d4 + 3) Piercing damage plus 2 (1d4) Poison damage.'],
+      ['Silk Throw (Recharge 5–6)', `*Dexterity Saving Throw:* 13, one creature within 15 feet. *Failure:* ${WEB}`],
+    ],
+    bonus: [['Whirl (Recharge 5–6)', 'It shakes itself to a blur. Until the start of its next turn, attack rolls against it have Disadvantage.']],
+    atk: 5, dpr: 7, rooms: 'Basement, ceiling corners', way: 'stay out from under it',
+  },
+  {
+    name: 'Rat Pinky', cr: 0.25, build: 'Large', mm: 50, group: 'rat',
+    ac: 9, hd: 3, abil: '12 6 14 2 10 4', speed: '10 ft.', senses: 'Blindsight 10 ft. (blind beyond it)',
+    traits: [['Squeal', 'When it takes damage it squeals, heard 300 feet away. Something larger is listening.']],
+    actions: [['Thrash', '*Melee Attack Roll:* +3, reach 5 ft. 6 (2d4 + 1) Bludgeoning damage.']],
+    atk: 3, dpr: 6, rooms: 'Basement, Garage, Wall space', way: 'leave before it squeals',
+  },
+  {
+    name: 'Millipede', cr: 0.25, build: 'Medium', mm: 25, group: 'other',
+    ac: 15, hd: 2, abil: '12 8 12 1 10 2', speed: '20 ft., burrow 10 ft., climb 20 ft.', senses: 'Blindsight 10 ft.',
+    traits: [['Stink Skin', 'A creature that touches it, or hits it with a melee attack from within 5 feet, takes 2 (1d4) Poison damage.']],
+    actions: [['Head Butt', '*Melee Attack Roll:* +3, reach 5 ft. 4 (1d6 + 1) Bludgeoning damage.']],
+    bonus: [['Coil', 'Until the start of its next turn: AC 18, Speed 0.']],
+    atk: 3, dpr: 6, rooms: 'Garden, Basement', way: 'wait; it uncoils and wanders on',
+  },
+  {
+    name: 'Garden Slug', cr: 0.25, build: 'Large', mm: 35, group: 'other',
+    ac: 8, hd: 3, abil: '13 4 16 1 8 2', speed: '10 ft., climb 10 ft.', senses: 'Blindsight 10 ft.',
+    traits: [SLIME, ['Squeeze', 'It passes through a gap 1 foot wide.'], ['Salt', 'A handful of salt thrown on it deals 7 (2d6) damage.']],
+    actions: [['Rasping Mouth', '*Melee Attack Roll:* +3, reach 5 ft. 6 (2d4 + 1) Slashing damage.']],
+    atk: 3, dpr: 6, rooms: 'Garden, Basement', way: 'walk away; herd it with salt',
+    synergy: ["Devil's Coach Horse", 'The coach horse follows slime. A Colony that brings down a slug has laid its supper.'],
+  },
+  {
+    name: 'Spitting Spider', cr: 0.5, build: 'Tiny', mm: 5, group: 'spider',
+    ac: 13, hd: 7, abil: '6 16 10 2 10 3', speed: '20 ft., climb 20 ft.', skills: { Stealth: 5 }, senses: 'Blindsight 15 ft.',
+    traits: [SPIDER_CLIMB],
+    actions: [
+      ['Bite', '*Melee Attack Roll:* +5, reach 5 ft. 5 (1d4 + 3) Piercing damage plus 3 (1d6) Poison damage.'],
+      ['Spit (Recharge 5–6)', `*Dexterity Saving Throw:* 13, one creature within 15 feet. *Failure:* 5 (2d4) Poison damage, and ${WEB}`],
+    ],
+    atk: 5, dpr: 7, rooms: 'Bathroom, Hall and Stairs, behind pictures', way: 'keep 20 feet off',
+  },
+  {
+    name: 'Gisborne Cockroach', cr: 0.5, build: 'Large', mm: 25, group: 'other',
+    ac: 13, hd: 3, abil: '14 14 14 1 10 3', speed: '40 ft., climb 40 ft., fly 20 ft.', senses: 'Darkvision 60 ft.',
+    traits: [['Hard to Kill', 'If damage drops it to 0 Hit Points, unless that damage is Fire or from a Critical Hit: *Constitution Saving Throw:* 5 plus the damage taken. *Success:* it drops to 1 instead.']],
+    actions: [['Bite', '*Melee Attack Roll:* +4, reach 5 ft. 7 (1d10 + 2) Piercing damage.']],
+    bonus: [['Scuttle', 'It takes the Dash action.']],
+    atk: 4, dpr: 7, rooms: 'Garden mulch, woodpile, Shed, Kitchen', way: 'turn on a light',
+  },
+  {
+    name: 'Garden Snail', cr: 0.5, build: 'Large', mm: 50, group: 'other',
+    ac: 15, hd: 3, abil: '14 4 14 1 8 2', speed: '10 ft., climb 10 ft.', senses: 'Blindsight 10 ft.',
+    traits: [SLIME],
+    actions: [['Rasping Mouth', '*Melee Attack Roll:* +4, reach 5 ft. 7 (2d4 + 2) Slashing damage.']],
+    bonus: [['Withdraw', 'Into its shell until the start of its next turn: AC 19, Speed 0, no attacks.']],
+    atk: 4, dpr: 7, rooms: 'Garden, Shed', way: 'it withdraws if rapped; roll it off',
+  },
+  {
+    name: "Darwin's Ant Queen", cr: 0.5, build: 'Small', mm: 5, group: 'other',
+    ac: 13, hd: 4, abil: '12 12 14 3 12 8', speed: '30 ft., climb 30 ft.', senses: 'Blindsight 30 ft.',
+    traits: [['Mother of the Nest', 'Ants within 30 feet of her cannot be Frightened.']],
+    actions: [['Mandibles', '*Melee Attack Roll:* +3, reach 5 ft. 5 (1d8 + 1) Piercing damage plus 2 (1d4) Poison damage.']],
+    bonus: [['Alarm Scent (1/Day)', 'Each ant within 60 feet can use its Reaction to move up to its Speed.']],
+    atk: 3, dpr: 7, rooms: 'under paving, Wall space', way: 'leave the brood chamber',
+  },
+  {
+    name: 'House Centipede', cr: 1, build: 'Medium', mm: 30, group: 'other',
+    ac: 14, hd: 5, abil: '12 16 12 1 12 3', speed: '50 ft., climb 50 ft.', skills: { Perception: 3, Stealth: 5 }, senses: 'Darkvision 60 ft.',
+    traits: [SPIDER_CLIMB, ['Many Legs', 'It cannot be knocked Prone.']],
+    actions: [['Venom Claws', '*Melee Attack Roll:* +5, reach 5 ft. 6 (1d6 + 3) Piercing damage plus 5 (2d4) Poison damage.']],
+    bonus: [['Dart', 'It takes the Dash or Disengage action.']],
+    atk: 5, dpr: 11, rooms: 'Bathroom, Basement', way: 'give it light and room',
+  },
+  {
+    name: 'Weanling Rat', cr: 3, build: 'Huge', mm: 80, group: 'rat',
+    ac: 13, hd: 7, abil: '17 14 16 2 12 4', speed: '30 ft., climb 30 ft., swim 20 ft.', skills: { Perception: 3 }, senses: 'Darkvision 60 ft.',
+    traits: [['Keen Smell', 'Advantage on Wisdom (Perception) checks that rely on smell.'], ['Squeeze', 'It passes through a gap 3 feet wide.']],
+    actions: [['Multiattack', 'Two Bites.'], ['Bite', '*Melee Attack Roll:* +5, reach 5 ft. 10 (2d6 + 3) Piercing damage.']],
+    atk: 5, dpr: 20, rooms: 'Basement, Garage', way: 'it bolts if a loud noise starts; food behind it',
+  },
+  {
+    name: 'Young Rat', cr: 4, build: 'Huge', mm: 150, group: 'rat',
+    ac: 14, hd: 8, abil: '18 15 16 2 12 5', speed: '40 ft., climb 30 ft., swim 30 ft.', skills: { Perception: 3, Stealth: 4 }, senses: 'Darkvision 60 ft.',
+    traits: [['Gnaw', 'It deals double damage to objects and structures.'], ['Keen Smell', 'Advantage on Wisdom (Perception) checks that rely on smell.'], ['Squeeze', 'It passes through a gap 4 feet wide.']],
+    actions: [
+      ['Multiattack', 'Two Bites and one Tail Lash.'],
+      ['Bite', '*Melee Attack Roll:* +6, reach 5 ft. 11 (2d6 + 4) Piercing damage.'],
+      ['Tail Lash', '*Melee Attack Roll:* +6, reach 10 ft. 6 (1d4 + 4) Bludgeoning damage.'],
+    ],
+    atk: 6, dpr: 28, rooms: 'Basement, Garage', way: 'required: a trap, a fed belly, or the cat',
+    synergy: ['Cat Flea', 'Fleas ride in its coat. When it is badly hurt or dies, they step off to the nearest warm body.'],
+  },
+
+  // ---------- Wellington: wētā ----------
+  {
+    name: 'Cave Wētā', cr: 0.25, build: 'Small', mm: 25, group: 'weta', look: 'mottled pale brown, feelers far longer than its body',
+    ac: 13, hd: 3, abil: '10 15 12 1 12 3', speed: '30 ft., climb 30 ft.', senses: 'Blindsight 30 ft.',
+    traits: [['Standing Leap', 'Its Long Jump is up to 30 feet with no run.']],
+    actions: [['Nip', '*Melee Attack Roll:* +4, reach 5 ft. 5 (1d6 + 2) Piercing damage.']],
+    atk: 4, dpr: 5, rooms: 'under the floor, Basement, Shed', way: 'a sudden light makes it leap away',
+  },
+  {
+    name: 'Ground Wētā', cr: 0.25, build: 'Small', mm: 20, group: 'weta', look: 'smooth, sandy orange',
+    ac: 14, hd: 3, abil: '13 10 12 1 10 3', speed: '30 ft., burrow 10 ft.', senses: 'Darkvision 60 ft.',
+    actions: [['Bite', '*Melee Attack Roll:* +3, reach 5 ft. 5 (1d8 + 1) Piercing damage.']],
+    bonus: [['Pull the Lid', 'In its burrow, it drags soil over the mouth and takes the Hide action.']],
+    atk: 3, dpr: 5, rooms: 'Garden', way: 'step round its burrow',
+  },
+  {
+    name: 'Young Tree Wētā', cr: 0.5, build: 'Small', mm: 25, group: 'weta', look: 'tan with dark bands',
+    ac: 14, hd: 5, abil: '13 14 12 1 10 4', speed: '30 ft., climb 30 ft.', senses: 'Darkvision 60 ft.',
+    actions: [['Mandibles', '*Melee Attack Roll:* +4, reach 5 ft. 6 (1d8 + 2) Piercing damage.']],
+    reactions: [['Kick Away', '*Trigger:* an attack roll hits it. *Response:* it moves up to 10 feet without provoking Opportunity Attacks.']],
+    atk: 4, dpr: 6, rooms: 'Garden, woodpile', way: 'let it reach a hole',
+  },
+  {
+    name: 'Tree Wētā', cr: 1, build: 'Medium', mm: 50, group: 'weta', look: 'black and tan banded abdomen',
+    ac: 14, hd: 4, abil: '15 12 14 1 12 4', speed: '30 ft., climb 30 ft.', senses: 'Darkvision 60 ft.',
+    traits: [['Spiny Legs', 'A creature that hits it with a melee attack from within 5 feet takes 2 (1d4) Piercing damage.']],
+    actions: [['Bite', '*Melee Attack Roll:* +4, reach 5 ft. 11 (2d8 + 2) Piercing damage.']],
+    atk: 4, dpr: 13, rooms: 'Garden, woodpile, Shed', way: 'back off when its hind legs rise',
+  },
+  {
+    name: 'Big-headed Tree Wētā', cr: 3, build: 'Large', mm: 65, group: 'weta', look: 'grown male: huge orange-black head and jaws',
+    ac: 15, hd: 7, abil: '17 10 16 1 12 5', speed: '30 ft., climb 30 ft.', senses: 'Darkvision 60 ft.',
+    traits: [['Spiny Legs', 'A creature that hits it with a melee attack from within 5 feet takes 2 (1d4) Piercing damage.']],
+    actions: [['Multiattack', 'One Great Jaws attack and one Spiked Kick.'], ['Great Jaws', '*Melee Attack Roll:* +5, reach 5 ft. 14 (2d10 + 3) Piercing damage. A Large or smaller target is Grappled (escape 13). It holds one creature at a time.'], ['Spiked Kick', '*Melee Attack Roll:* +5, reach 5 ft. 7 (1d8 + 3) Piercing damage.']],
+    atk: 5, dpr: 23, rooms: 'Garden, woodpile', way: 'it guards its hole; leave the hole alone',
+  },
+  {
+    name: 'Cook Strait Giant Wētā', cr: 3, build: 'Large', mm: 70, group: 'weta', look: 'heavy, rusty brown',
+    ac: 15, hd: 8, abil: '17 8 16 1 12 4', speed: '20 ft., climb 20 ft.',
+    traits: [['Placid', 'It attacks nobody who leaves it be.']],
+    actions: [['Multiattack', 'One Spiked Kick and one Bite.'], ['Spiked Kick', '*Melee Attack Roll:* +5, reach 5 ft. 14 (2d10 + 3) Piercing damage.'], ['Bite', '*Melee Attack Roll:* +5, reach 5 ft. 8 (1d10 + 3) Piercing damage.']],
+    atk: 5, dpr: 22, rooms: 'Garden, strayed from a sanctuary', way: 'leave it be; it wants leaves',
+  },
+
+  // ---------- Wellington: bees ----------
+  {
+    name: 'Sweat Bee', cr: 0.125, build: 'Tiny', mm: 6, group: 'bee', look: 'native; small, black or greenish',
+    ac: 13, hd: 3, abil: '4 15 10 1 12 4', speed: '10 ft., fly 40 ft.',
+    traits: [FLYBY],
+    actions: [['Sting', '*Melee Attack Roll:* +4, reach 5 ft. 4 (1d4 + 2) Piercing damage.']],
+    atk: 4, dpr: 4, rooms: 'Garden', way: 'stay still; it wants salt, not a fight',
+  },
+  {
+    name: 'Masked Bee', cr: 0.125, build: 'Tiny', mm: 8, group: 'bee', look: 'native; slim, black, yellow face',
+    ac: 12, hd: 3, abil: '5 14 10 1 10 2', speed: '10 ft., fly 40 ft.',
+    actions: [['Sting', '*Melee Attack Roll:* +4, reach 5 ft. 4 (1d4 + 2) Piercing damage.']],
+    atk: 4, dpr: 4, rooms: 'Garden, old beetle holes', way: 'leave its twig',
+  },
+  {
+    name: 'Ground Bee', cr: 0.25, build: 'Small', mm: 10, group: 'bee', look: 'native; hairy, black to tawny',
+    ac: 12, hd: 3, abil: '8 15 12 1 12 4', speed: '10 ft., fly 40 ft.',
+    traits: [['Neighbours', 'It knows when the ground within 30 feet of its burrow is disturbed.']],
+    actions: [['Sting', '*Melee Attack Roll:* +4, reach 5 ft. 5 (1d6 + 2) Piercing damage.']],
+    atk: 4, dpr: 5, rooms: 'bare soil in the Garden', way: 'step off the nest bank',
+  },
+  {
+    name: 'Honey Bee', cr: 0.25, build: 'Small', mm: 13, group: 'bee', look: 'introduced; amber with dark bands',
+    ac: 12, hd: 3, abil: '8 15 12 2 12 4', speed: '10 ft., fly 40 ft.',
+    actions: [['Sting', '*Melee Attack Roll:* +4, reach 5 ft. 4 (1d4 + 2) Piercing damage plus 2 (1d4) Poison damage.']],
+    atk: 4, dpr: 6, rooms: 'Garden, Wall space', way: 'keep far from the hive; smoke',
+  },
+  {
+    name: 'Honey Bee Swarm', cr: 1, build: 'Large', swarm: true, mm: 13, group: 'bee', look: 'introduced; a roaring amber cloud',
+    ac: 12, hd: 5, abil: '10 15 10 1 10 3', speed: '10 ft., fly 30 ft.', ...SWARM,
+    traits: [swarmTrait('bee')],
+    actions: [['Stings', '*Melee Attack Roll:* +4, reach 5 ft. 7 (2d4 + 2) Piercing damage plus 3 (1d6) Poison damage, or 4 (1d4 + 2) Piercing damage if the swarm is Bloodied.']],
+    atk: 4, dpr: 10, rooms: 'Garden, Wall space', way: 'smoke, water, or get out of its flight path',
+  },
+  {
+    name: 'Bumblebee', cr: 0.5, build: 'Medium', mm: 20, group: 'bee', look: 'introduced; furry black and yellow',
+    ac: 12, hd: 4, abil: '10 14 12 2 12 4', speed: '10 ft., fly 30 ft.',
+    traits: [['Heavy Flier', 'It cannot hover quietly: it is heard 60 feet away.']],
+    actions: [['Sting', '*Melee Attack Roll:* +4, reach 5 ft. 5 (1d6 + 2) Piercing damage plus 2 (1d4) Poison damage.']],
+    atk: 4, dpr: 7, rooms: 'Garden', way: 'it is slow to anger; let it pass',
+  },
+
+  // ---------- Wellington: beetles, cicadas, moths ----------
+  {
+    name: 'Grain Weevil Swarm', cr: 0.25, build: 'Medium', swarm: true, mm: 3, group: 'other', look: 'introduced; a seething dark brown heap',
+    ac: 13, hd: 3, abil: '8 13 10 1 8 2', speed: '20 ft., climb 20 ft.', ...SWARM,
+    traits: [swarmTrait('weevil')],
+    actions: [['Gnawing Snouts', '*Melee Attack Roll:* +3, reach 5 ft. 6 (2d4 + 1) Piercing damage, or 3 (1d4 + 1) Piercing damage if the swarm is Bloodied.']],
+    atk: 3, dpr: 6, rooms: 'Pantry', way: 'shut the jar',
+  },
+  {
+    name: 'Female Giraffe Weevil', cr: 0.5, build: 'Medium', mm: 45, group: 'other', look: 'red-brown and black, long thin snout',
+    ac: 14, hd: 4, abil: '12 10 12 1 10 3', speed: '20 ft., climb 20 ft.',
+    traits: [['Drill', 'It deals double damage to wooden objects and structures.']],
+    actions: [['Snout Jab', '*Melee Attack Roll:* +3, reach 5 ft. 8 (2d6 + 1) Piercing damage.']],
+    atk: 3, dpr: 8, rooms: 'Garden, woodpile', way: 'it is busy drilling; do not jog it',
+  },
+  {
+    name: 'Male Giraffe Weevil', cr: 3, build: 'Large', mm: 85, group: 'other', look: 'half its length is snout, held like a lance',
+    ac: 16, hd: 7, abil: '17 10 16 1 10 4', speed: '30 ft., climb 30 ft.',
+    actions: [['Multiattack', 'Two Snout Jousts.'], ['Snout Joust', '*Melee Attack Roll:* +5, reach 10 ft. 10 (2d6 + 3) Bludgeoning damage. A Medium or smaller creature is pushed 10 feet.']],
+    atk: 5, dpr: 20, rooms: 'Garden, woodpile', way: 'it fights other males; get out from between them',
+  },
+  {
+    name: 'Green Cicada', cr: 0.25, build: 'Small', mm: 20, group: 'other', look: 'bright leaf green, clear wings',
+    ac: 12, hd: 3, abil: '8 14 12 1 12 3', speed: '15 ft., climb 15 ft., fly 40 ft.', skills: { Stealth: 4 },
+    traits: [FLYBY],
+    actions: [['Wing Buffet', '*Melee Attack Roll:* +4, reach 5 ft. 6 (1d8 + 2) Bludgeoning damage.']],
+    atk: 4, dpr: 6, rooms: 'Garden', way: 'it only wants sap; give it the stem',
+  },
+  {
+    name: 'Chorus Cicada', cr: 0.5, build: 'Medium', mm: 40, group: 'other', look: 'black, green and white',
+    ac: 13, hd: 4, abil: '12 14 12 1 10 3', speed: '15 ft., climb 15 ft., fly 40 ft.',
+    traits: [['Din', 'While it sings, nothing quieter than a shout is heard within 60 feet.']],
+    actions: [
+      ['Wing Buffet', '*Melee Attack Roll:* +4, reach 5 ft. 7 (2d4 + 2) Bludgeoning damage.'],
+      ['Shrill (Recharge 5–6)', '*Constitution Saving Throw:* 11, each creature within 15 feet. *Failure:* Deafened until the end of its next turn.'],
+    ],
+    atk: 4, dpr: 7, rooms: 'Garden, window frames in summer', way: 'wait for cloud or nightfall',
+    synergy: ['Raukawa Gecko', 'While the cicadas sing nobody hears anything. A gecko picks that moment to walk up.'],
+  },
+  {
+    name: 'Huhu Grub', cr: 1, build: 'Large', mm: 70, group: 'other', look: 'fat, cream, brown jaws',
+    ac: 10, hd: 4, abil: '15 6 16 1 8 2', speed: '10 ft., burrow 10 ft.', senses: 'Tremorsense 30 ft.',
+    actions: [['Wood Jaws', '*Melee Attack Roll:* +4, reach 5 ft. 11 (2d8 + 2) Piercing damage.']],
+    atk: 4, dpr: 11, rooms: 'woodpile, old timber in the Garden and Shed', way: 'it never leaves its log',
+    synergy: ['Tree Wētā', 'An empty huhu tunnel makes a wētā house. Clear out a grub and the next tenant moves in.'],
+  },
+  {
+    name: 'Huhu Beetle', cr: 1, build: 'Medium', mm: 45, group: 'other', look: 'brown, pale veined wing cases',
+    ac: 14, hd: 5, abil: '15 13 12 1 10 3', speed: '20 ft., climb 20 ft., fly 30 ft.',
+    traits: [['Lamp Mad', 'It flies at the brightest light it can sense.']],
+    actions: [['Jaws', '*Melee Attack Roll:* +4, reach 5 ft. 11 (2d8 + 2) Piercing damage.']],
+    atk: 4, dpr: 11, rooms: 'Living Room, Bedroom, woodpile', way: 'put the lamp somewhere else',
+  },
+  {
+    name: 'Pūriri Caterpillar', cr: 3, build: 'Large', mm: 75, group: 'other', look: 'long, pale, dark head',
+    ac: 12, hd: 8, abil: '17 8 16 1 8 2', speed: '15 ft., climb 15 ft.', senses: 'Tremorsense 30 ft.',
+    traits: [['Silk Lid', 'Inside its tunnel it has Three-Quarters Cover.']],
+    actions: [['Multiattack', 'Two Jaws attacks.'], ['Jaws', '*Melee Attack Roll:* +5, reach 5 ft. 12 (2d8 + 3) Piercing damage.']],
+    atk: 5, dpr: 24, rooms: 'tree trunks and fence posts in the Garden', way: 'it never leaves its tunnel',
+  },
+  {
+    name: 'Pūriri Moth', cr: 0.25, build: 'Large', mm: 50, group: 'other', look: 'soft green, wings 10 to 15 cm across',
+    ac: 11, hd: 2, abil: '12 11 10 1 8 3', speed: '10 ft., fly 40 ft.',
+    traits: [['No Appetite', 'It does not feed and hunts nothing.'], ['Great Wings', 'A flame or lamp draws it, whoever stands in the way.']],
+    actions: [['Blunder', '*Melee Attack Roll:* +3, reach 10 ft. 6 (2d4 + 1) Bludgeoning damage. A Medium or smaller creature has the Prone condition.']],
+    atk: 3, dpr: 6, rooms: 'lit windows, Garden', way: 'put out the light',
+  },
+
+  // ---------- Wellington: damp and dark ----------
+  {
+    name: 'Velvet Worm', cr: 0.5, build: 'Medium', mm: 50, group: 'other', look: 'velvet skin, brown to purple-black, orange flecks, many stub legs',
+    ac: 11, hd: 4, abil: '10 14 12 2 12 3', speed: '20 ft., climb 20 ft.', senses: 'Blindsight 15 ft.',
+    actions: [
+      ['Bite', '*Melee Attack Roll:* +4, reach 5 ft. 9 (2d6 + 2) Piercing damage.'],
+      ['Slime Jets (Recharge 5–6)', '*Dexterity Saving Throw:* 12, one creature within 15 feet. *Failure:* Restrained until the slime is destroyed (AC 10; HP 5; Immunity to Poison and Psychic).'],
+    ],
+    atk: 4, dpr: 9, rooms: 'rotting wood, damp under the house', way: 'it shuns light and dry air; bring both',
+  },
+  {
+    name: 'Glowworm', cr: 1, build: 'Medium', mm: 35, group: 'other', look: 'a blue-green point of light above beaded threads',
+    ac: 12, hd: 5, abil: '14 10 12 1 10 2', speed: '5 ft., climb 5 ft.', senses: 'Tremorsense 30 ft. (along its threads)',
+    traits: [['Hanging Lines', 'Sticky threads hang below it. *Dexterity Saving Throw:* 12, each creature that enters them. *Failure:* Restrained until the thread is cut (AC 10; HP 5; Vulnerability to Fire; Immunity to Poison and Psychic).']],
+    actions: [['Haul and Bite', '*Melee Attack Roll:* +4, reach 10 ft. 11 (2d8 + 2) Piercing damage.']],
+    bonus: [['Douse', 'Its light goes out, or comes back.']],
+    atk: 4, dpr: 11, rooms: 'damp banks, under the house', way: 'carry no light into the threads, and go round',
+  },
+
+  // ---------- Wellington: spiders ----------
+  {
+    name: 'White-tail Spider', cr: 1, build: 'Small', mm: 16, group: 'spider', look: 'dark grey, white tip',
+    ac: 13, hd: 6, abil: '12 17 13 2 12 3', speed: '30 ft., climb 30 ft.', skills: { Stealth: 5 }, senses: 'Darkvision 60 ft.',
+    traits: [SPIDER_CLIMB, ['Spider Hunter', 'Webs do not hold it, and it has Advantage on attack rolls against spiders.']],
+    actions: [['Bite', '*Melee Attack Roll:* +5, reach 5 ft. 7 (1d8 + 3) Piercing damage plus 3 (1d6) Poison damage.']],
+    atk: 5, dpr: 10, rooms: 'Bedroom, Living Room, folded cloth', way: 'it wants spiders; show it one',
+    synergy: ['Grey House Spider', 'The white-tail plucks the web like a caught fly. When the owner comes out it strikes, and the Folk may be in between.'],
+  },
+
+  // ---------- Wellington: geckos ----------
+  {
+    name: 'Young Gecko', cr: 2, build: 'Medium', mm: 30, group: 'lizard', look: 'hatchling; grey-brown, big eyes',
+    ac: 13, hd: 7, abil: '12 17 14 2 12 5', speed: '30 ft., climb 30 ft.', senses: 'Darkvision 60 ft.',
+    traits: [STICKY_FEET],
+    actions: [['Snap', '*Melee Attack Roll:* +5, reach 5 ft. 14 (2d10 + 3) Piercing damage.']],
+    reactions: [SHED_TAIL],
+    atk: 5, dpr: 14, rooms: 'Garden, under the roof', way: 'it is easily startled; make yourself big',
+  },
+  {
+    name: 'Raukawa Gecko', cr: 3, build: 'Large', mm: 70, group: 'lizard', look: 'grey-brown, blotched',
+    ac: 15, hd: 7, abil: '16 17 16 2 12 6', speed: '40 ft., climb 40 ft.', skills: { Stealth: 5 }, senses: 'Darkvision 60 ft.',
+    traits: [STICKY_FEET],
+    actions: LIZARD_ATTACKS,
+    reactions: [SHED_TAIL],
+    atk: 5, dpr: 20, rooms: 'Garden, under the roof, Shed', way: 'flee or trap: feed it a cicada, or wait for a cold night',
+  },
+  {
+    name: 'Wellington Green Gecko', cr: 3, build: 'Large', mm: 80, group: 'lizard', look: 'vivid green, pale blotches',
+    ac: 15, hd: 7, abil: '15 17 16 2 14 6', speed: '30 ft., climb 40 ft.', skills: { Stealth: 5 },
+    traits: [STICKY_FEET, ['Leaf Green', 'It is hard to tell from the leaves it sits in.']],
+    actions: LIZARD_ATTACKS,
+    bonus: [['Bark (Recharge 5–6)', '*Wisdom Saving Throw:* 12, each creature within 15 feet. *Failure:* Frightened until the end of its next turn.']],
+    reactions: [SHED_TAIL],
+    atk: 5, dpr: 20, rooms: 'Garden shrubs', way: 'flee or trap: it keeps to its bush',
+  },
+
+  // ---------- Wellington: mice ----------
+  {
+    name: 'Mouse Pup', cr: 0.125, build: 'Medium', mm: 25, group: 'mouse', look: 'introduced; pink-grey, thin down, eyes still shut',
+    ac: 10, hd: 2, abil: '12 8 14 1 10 3', speed: '10 ft.', skills: { Perception: 2 },
+    traits: [['Squeak', 'When it takes damage, every grown mouse within 120 feet hears it.']],
+    actions: [['Thrash', '*Melee Attack Roll:* +3, reach 5 ft. 5 (1d8 + 1) Bludgeoning damage.']],
+    atk: 3, dpr: 5, rooms: 'nests in Wall space, Attic', way: 'back away quietly; the mother is near',
+  },
+  {
+    name: 'Young Mouse', cr: 1, build: 'Large', mm: 55, group: 'mouse', look: 'introduced; sleek grey-brown, large ears',
+    ac: 13, hd: 4, abil: '10 16 12 2 12 4', speed: '40 ft., climb 30 ft.', skills: { Perception: 3, Stealth: 5 }, senses: 'Darkvision 60 ft.',
+    traits: [['Squeeze', 'It passes through a gap 2 feet wide.']],
+    actions: [['Bite', '*Melee Attack Roll:* +5, reach 5 ft. 10 (2d6 + 3) Piercing damage.']],
+    bonus: [['Bolt', 'It takes the Dash or Disengage action.']],
+    atk: 5, dpr: 10, rooms: 'Pantry, Kitchen, Wall space', way: 'it is timid; leave it a way out',
+  },
+  {
+    name: 'House Mouse', cr: 2, build: 'Large', mm: 80, group: 'mouse', look: 'introduced; grey-brown, pale belly, bare tail as long as its body',
+    ac: 13, hd: 6, abil: '12 16 14 2 12 5', speed: '40 ft., climb 30 ft.', skills: { Perception: 3, Stealth: 5 }, senses: 'Darkvision 60 ft.',
+    traits: [['Keen Smell', 'Advantage on Wisdom (Perception) checks that rely on smell.'], ['Squeeze', 'It passes through a gap 2 feet wide.']],
+    actions: [
+      ['Multiattack', 'One Bite and one Scrabble.'],
+      ['Bite', '*Melee Attack Roll:* +5, reach 5 ft. 8 (2d4 + 3) Piercing damage.'],
+      ['Scrabble', '*Melee Attack Roll:* +5, reach 5 ft. 6 (1d6 + 3) Slashing damage.'],
+    ],
+    bonus: [['Spring', 'It jumps up to 20 feet.']],
+    atk: 5, dpr: 14, rooms: 'Pantry, Kitchen, Wall space', way: 'give up the food, or climb something polished',
+    synergy: ['Grain Weevil Swarm', 'Spilt grain draws the mouse, and the weevils boil out of what it tears open.'],
+  },
+
+  {
+    name: 'Old Buck Mouse', cr: 3, build: 'Huge', mm: 95, group: 'mouse', look: 'introduced; big, scarred, ragged ears, rank smell',
+    ac: 14, hd: 8, abil: '16 16 14 2 12 6', speed: '40 ft., climb 30 ft.', skills: { Perception: 3 }, senses: 'Darkvision 60 ft.',
+    traits: [['Keen Smell', 'Advantage on Wisdom (Perception) checks that rely on smell.'], ['Squeeze', 'It passes through a gap 2 feet wide.']],
+    actions: [['Multiattack', 'Two Bites.'], ['Bite', '*Melee Attack Roll:* +5, reach 5 ft. 10 (2d6 + 3) Piercing damage.']],
+    bonus: [['Spring', 'It jumps up to 20 feet.']],
+    atk: 5, dpr: 20, rooms: 'Pantry, Garage, Wall space', way: 'flee or trap: it holds its ground and will not be shooed',
+  },
+
+  // ---------- Wellington: birds ----------
+  {
+    name: 'Rifleman', cr: 3, build: 'Large', mm: 70, group: 'bird', look: 'native wren; green above, white below, hardly any tail, fine upturned bill',
+    ac: 16, hd: 8, abil: '12 17 12 3 14 6', speed: '30 ft., climb 30 ft., fly 40 ft.', skills: { Perception: 4 },
+    traits: [FLYBY, ['Bark Gleaner', 'It climbs difficult surfaces with no ability check.']],
+    actions: [['Multiattack', 'Two Bill Stabs.'], ['Bill Stab', '*Melee Attack Roll:* +5, reach 5 ft. 10 (2d6 + 3) Piercing damage.']],
+    atk: 5, dpr: 20, rooms: 'tree trunks and the Shed wall', way: 'flee or trap: it works upward, so get below it',
+  },
+  {
+    name: 'Grey Warbler', cr: 2, build: 'Large', mm: 70, group: 'bird', look: 'native; small, grey-brown, red eye, white tail tips',
+    ac: 13, hd: 6, abil: '10 16 14 3 14 8', speed: '20 ft., fly 60 ft.', skills: { Perception: 4 },
+    traits: [FLYBY],
+    actions: [['Bill', '*Melee Attack Roll:* +5, reach 5 ft. 14 (2d10 + 3) Piercing damage.']],
+    atk: 5, dpr: 14, rooms: 'Garden shrubs', way: 'flee or trap: keep to thick cover',
+  },
+  {
+    name: 'Silvereye', cr: 2, build: 'Large', mm: 90, group: 'bird', look: 'olive green, rusty flanks, a white ring round each eye',
+    ac: 13, hd: 6, abil: '10 16 14 3 12 8', speed: '20 ft., fly 60 ft.',
+    traits: [FLYBY, PACK],
+    actions: [['Multiattack', 'Two Pecks.'], ['Peck', '*Melee Attack Roll:* +5, reach 5 ft. 7 (1d8 + 3) Piercing damage.']],
+    atk: 5, dpr: 14, rooms: 'Garden fruit and flowers, in flocks', way: 'flee or trap: sweet fruit holds the flock',
+  },
+  {
+    name: 'Fantail', cr: 3, build: 'Large', mm: 80, group: 'bird', look: 'native; brown back, cinnamon belly, white brow, a great spreading tail',
+    ac: 16, hd: 7, abil: '10 18 14 3 14 11', speed: '10 ft., fly 60 ft.', skills: { Perception: 4 },
+    traits: [FLYBY, ['Follower', 'It always knows where a creature within 60 feet has stirred up insects.']],
+    actions: [['Multiattack', 'Two Snaps.'], ['Snap', '*Melee Attack Roll:* +6, reach 5 ft. 11 (2d6 + 4) Piercing damage.']],
+    bonus: [['Jink', 'It takes the Disengage action.']],
+    atk: 6, dpr: 22, rooms: 'Garden, and in at an open window', way: 'flee or trap: it wants what moves, so stand still',
+    synergy: ['Pantry Moth Cloud', 'It follows the moths indoors and takes whatever moves among them.'],
+  },
+  {
+    name: 'House Sparrow', cr: 3, build: 'Huge', mm: 110, group: 'bird', look: 'introduced; stout, streaked brown, black bib on the male',
+    ac: 14, hd: 7, abil: '16 14 14 3 12 7', speed: '20 ft., fly 50 ft.', skills: { Perception: 3 },
+    actions: [
+      ['Multiattack', 'One Bill and one Foot Rake.'],
+      ['Bill', '*Melee Attack Roll:* +5, reach 5 ft. 12 (2d8 + 3) Piercing damage.'],
+      ['Foot Rake', '*Melee Attack Roll:* +5, reach 5 ft. 8 (1d10 + 3) Slashing damage.'],
+    ],
+    atk: 5, dpr: 20, rooms: 'Garden, eaves, any spilt crumbs', way: 'flee or trap: throw crumbs the other way',
+  },
+]

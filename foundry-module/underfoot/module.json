@@ -1,0 +1,11 @@
+{
+  "id": "underfoot",
+  "title": "Underfoot",
+  "description": "Underfoot's world and GM tools: money, and soon Scene import, Bring party, Start and loot.",
+  "version": "0.1.0",
+  "compatibility": { "minimum": "14", "verified": "14.371" },
+  "relationships": {
+    "systems": [{ "id": "dnd5e", "type": "system", "compatibility": { "minimum": "6.0.0" } }]
+  },
+  "esmodules": ["scripts/main.mjs"]
+}
