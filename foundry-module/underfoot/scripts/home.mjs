@@ -4,7 +4,7 @@
 
 export const ID = 'underfoot'
 
-// For now: docs/RawMaps/House Floors/World map options/House map.jpg, copied to Foundry's Data folder.
+// For now: art/House Floors/World map options/House map.jpg, copied to Foundry's Data folder.
 export const PICTURE = { src: 'Scenes/home/home.jpg', width: 1041, height: 1008 }
 
 // Pins sit near the top left, as fractions of the picture.

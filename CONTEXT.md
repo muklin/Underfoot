@@ -27,7 +27,7 @@ A tabletop game for 4-5 Players: folk 10 mm tall living in a human house. Played
 - Scenes are seen top down; other views are for art only. The whole House is also shown as a cutaway dollhouse.
 - Folk build from what is to hand. A Village's look follows its materials.
 - Villages are hidden: a human glancing in misses them.
-- One Village is pictured: scrap houses on a bare patch of shag carpet, in a corner behind the couch, roofed over by carpet threads, with holes into the wall space (`docs/Maps/cues.md`).
+- One Village is pictured: scrap houses on a bare patch of shag carpet, in a corner behind the couch, roofed over by carpet threads, with holes into the wall space (`art/cues.md`).
 - There is magic: Boon cards include magic items.
 - Players shape the world. They pick only from cards the game runner makes, and more cards join as a result of what Players do.
 - A fallen pencil is a fallen tree trunk. A cat's paw on the floor is dread.
@@ -267,11 +267,11 @@ In the order to settle them. The open decisions stay in `docs/decisions.md`; som
 
 | Seen | Where | Recommendation |
 |---|---|---|
-| `level` for an accepted Pair | `docs/sessions/pairs.md` | Say accepted; Level is a floor |
-| kick boards | `docs/Maps/cues.md` | Skirting board; a kickboard sits under kitchen cupboards |
-| cellar, loft | `docs/concept.md` | Basement, Attic |
-| little people | `docs/concept.md` | Folk |
-| town | `docs/Maps/town.png` | Village |
+| `level` for an accepted Pair | `tools/deck.mjs` | Say accepted; Level is a floor |
+| kick boards | `art/cues.md` | Skirting board; a kickboard sits under kitchen cupboards |
+| cellar, loft | `docs/archive/concept.md` | Basement, Attic |
+| little people | `docs/archive/concept.md` | Folk |
+| town | `art/town.png` | Village |
 
 ## Not in scope
 

@@ -1,4 +1,4 @@
-"""Builds the Birdhouse battlemap in Blender from docs/RawMaps/birdhouse*.
+"""Builds the Birdhouse battlemap in Blender from art/birdhouse*.
 
 Run inside Blender:
     ns = {}; exec(open(r".../tools/blender-birdhouse-map.py", encoding="utf-8").read(), ns)
@@ -22,7 +22,7 @@ import numpy as np
 from mathutils import Vector
 
 ROOT = r"K:\UnityProjects\Underfoot"
-RAW = os.path.join(ROOT, "docs", "RawMaps")
+RAW = os.path.join(ROOT, "art")
 TEXDIR = os.path.join(ROOT, "models", "textures", "birdhouse")
 BASE = "UF_Birdhouse_"
 ORIGIN = (-14.0, 22.4, 0.0)

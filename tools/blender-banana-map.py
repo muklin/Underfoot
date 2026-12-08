@@ -1,11 +1,11 @@
-"""Builds the Banana battlemap (a wall cavity) in Blender from docs/RawMaps/banana.htm.
+"""Builds the Banana battlemap (a wall cavity) in Blender from art/banana.jpg.
 
 Run inside Blender:
     ns = {}; exec(open(r".../tools/blender-banana-map.py", encoding="utf-8").read(), ns)
     ns["build"](seed=1)          # deletes every Banana resource, then rebuilds
     ns["render_map"](path)       # renders the model as it stands
 
-The source is a picture despite its name. Coordinates are traced in its pixels,
+Coordinates are traced in its pixels,
 with the same straight-down camera as the Deck, whose mesh and texture helpers
 this borrows. Wood, pipes, insulation and carpet show the picture itself, with
 whatever lies over them painted out. Cables and ladders are rebuilt as solids in
@@ -24,7 +24,7 @@ from mathutils import Vector
 from mathutils.geometry import delaunay_2d_cdt
 
 ROOT = r"K:\UnityProjects\Underfoot"
-SOURCE = os.path.join(ROOT, "docs", "RawMaps", "banana.htm")
+SOURCE = os.path.join(ROOT, "art", "banana.jpg")
 TEXDIR = os.path.join(ROOT, "models", "textures", "banana")
 BASE = "UF_Banana_"
 ORIGIN = (-14.0, 24.0, 0.0)

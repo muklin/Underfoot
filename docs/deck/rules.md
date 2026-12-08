@@ -5,7 +5,7 @@
 ## Contents
 
 - The Game starts with one threat per player.  These are randomly drawn from the threats deck.
-- Players' picked cards: `docs/sessions/pairs.md`.
+- Players pick their cards in Foundry (Underfoot Cards).
 - All cards, with Twins: `library.md`.
 
 ## Pairs
@@ -68,6 +68,6 @@ node tools/deck.mjs draw --seed "<seed>" --month 1 --room kitchen
 
 - `--library` adds every suggested card.
 - `--dry` shows the draw without spending it.
-- The tool picks cards that fit the Room, and does not repeat one within a Month. Draws are logged in `docs/sessions/deck-log.json`.
+- The tool picks cards that fit the Room, and does not repeat one within a Month. Draws are logged in `docs/deck/deck-log.json`. Its stack holds only the starting Threats: Pairs live in Foundry.
 - It prints name, Rooms and text, never author.
 - The same seed, Month and cards give the same order. A new card slots in without reordering the rest.

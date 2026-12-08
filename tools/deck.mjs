@@ -13,8 +13,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const FILES = {
   rooms: 'docs/world/rooms.md',
   library: 'docs/deck/library.md',
-  pairs: 'docs/sessions/pairs.md',
-  log: 'docs/sessions/deck-log.json',
+  log: 'docs/deck/deck-log.json',
 }
 
 // Rows of every markdown table, keyed by header. `_bad` marks a wrong cell count.
@@ -169,7 +168,7 @@ const read = file => readFileSync(resolve(ROOT, file), 'utf8')
 export function load() {
   const rooms = parseRooms(read(FILES.rooms))
   const deck = buildDeck({ rooms, library: parseTables(read(FILES.library)) })
-  return { rooms, picks: parseTables(read(FILES.pairs)), ...deck }
+  return { rooms, ...deck }
 }
 
 function parseArgs(argv) {
@@ -188,15 +187,15 @@ function fail(errors) {
 
 function main([command, ...rest]) {
   const args = parseArgs(rest)
-  const { rooms, picks, cards, errors } = load()
+  const { rooms, cards, errors } = load()
   fail(errors)
 
   const path = resolve(ROOT, FILES.log)
   const log = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {}
   const save = () => writeFileSync(path, `${JSON.stringify(log, null, 2)}\n`)
-  const built = buildStack({ cards, picks, start: log.start })
+  const built = buildStack({ cards, start: log.start })
   fail(built.errors)
-  const { stack, waiting } = built
+  const { stack } = built
 
   const show = hand => {
     for (const c of hand) {
@@ -210,7 +209,6 @@ function main([command, ...rest]) {
     const total = list => `${count(list, 'boon')} Boon, ${count(list, 'threat')} Threat`
     console.log(`Deck: ${total(cards)}`)
     console.log(`Encounter stack: ${total(stack)}, with ${log.start?.length ?? 0} starting Threats`)
-    if (waiting.length) console.log(`Waiting for level check: ${waiting.join(', ')}`)
     console.log('\n                    Deck          Stack\nRoom              Boon  Threat  Boon  Threat')
     for (const room of rooms.keys()) {
       const cells = [cards, stack].map(list => {

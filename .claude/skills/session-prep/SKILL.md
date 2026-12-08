@@ -19,7 +19,7 @@ Read the latest `docs/sessions/*.md`, `CONTEXT.md` and `docs/decisions.md`. Writ
 ## Every session
 
 - **Hooks:** three, four sentences each, drawn from the brief's hopes and fears. Do not tell the Players which are planned.
-- **Encounter stack:** enter new Pairs in `docs/sessions/pairs.md` and mark the accepted ones level. Draw with `tools/deck.mjs` (`docs/deck/rules.md`).
+- **Encounter stack:** Pairs are picked and cards drawn in Foundry (`docs/deck/rules.md`).
 - **Encounters tonight:** at most two. For each: sides, map, Menace in play, what happens if nobody wins.
 - **Carry:** one line per Colony: what it did, what it owes, what it hid.
 

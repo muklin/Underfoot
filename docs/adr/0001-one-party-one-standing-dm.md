@@ -12,4 +12,4 @@ The Players act as one party, and one person is permanent DM and plays no charac
 
 - Overturns the inherited Guild Wars rules of one Guild per Player and an Encounter Master drawn from uninvolved Players.
 - What becomes of Colonies, Household Spirits, Histories, Pairs and the Deck is open (`CONTEXT.md`, question 8).
-- Written for rival Colonies and not yet revised: `docs/concept.md`, `docs/deck/`, `docs/world/encounters.md`, `docs/world/stories.md`, the `session-zero`, `session-prep` and `world-from-picks` skills, and the Underfoot Cards module.
+- Written for rival Colonies and not yet revised: `docs/archive/concept.md`, `docs/deck/`, `docs/world/encounters.md`, `docs/world/stories.md`, the `session-zero`, `session-prep` and `world-from-picks` skills, and the Underfoot Cards module.

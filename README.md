@@ -1,11 +1,15 @@
 # Underfoot
 
-Inch-high folk in a human house. 4-5 Players, each running a rival Colony, weekly in Foundry VTT. Concept stage.
+Tabletop game for 4-5 Players: 10 mm Folk in a human house. One party, one standing GM, played weekly in Foundry VTT.
 
 - `CONTEXT.md` the language
-- `docs/concept.md` the game
-- `docs/decisions.md` four open decisions, with options and a recommendation each
+- `docs/decisions.md` open decisions; `docs/adr/` settled ones
+- `docs/encounter-loop.md` how sessions run
+- `campaign/` the GM Journal
+- `foundry-module/` the Foundry add-ons
+- `tools/` generators, map builders, tests
+- `art/` map pictures; `models/` the house model (neither is in git)
+- `docs/reference/` source material; `docs/archive/` older direction
 - `.claude/skills` Underfoot skills plus the Guild Wars Table process skills
-- `docs/reference/` source material
 
-Built on the Guild Wars Table ruleset and services (`K:\UnityProjects\Guild-Wars-Table` and the `gw-*` repos beside it). Local only.
+Local only.

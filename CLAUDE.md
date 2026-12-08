@@ -22,11 +22,12 @@ Use `/grill-with-docs` to settle a decision: it writes the ADR and updates `CONT
 
 - `CONTEXT.md` language
 - `docs/decisions.md` open decisions with a recommendation each
-- `docs/concept.md` the game as currently imagined
+- `docs/archive/` older direction, history only
 - `docs/encounter-loop.md` how sessions run and content is prepared
 - `docs/adr/` settled decisions
 - `campaign/` the GM Journal: what happened, people, places, Missions, Scenes (`campaign/README.md`)
-- `docs/sessions/` Session Zero output and per-session notes
+- `docs/sessions/` Session Zero output (the play log is `campaign/log/`)
+- `art/` map pictures (not in git)
 - `docs/reference/` source material copied in (party-led play notes, Foundry table direction, Guild Wars Table CONTEXT)
 
 ## Style

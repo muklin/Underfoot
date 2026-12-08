@@ -1,4 +1,4 @@
-"""Builds the Deck battlemap in Blender from docs/RawMaps/deck.jpg.
+"""Builds the Deck battlemap in Blender from art/deck.jpg.
 
 Run inside Blender:
     ns = {}; exec(open(r".../tools/blender-deck-map.py").read(), ns)
@@ -22,7 +22,7 @@ import numpy as np
 from mathutils import Vector
 
 ROOT = r"K:\UnityProjects\Underfoot"
-PHOTO = os.path.join(ROOT, "docs", "RawMaps", "deck.jpg")
+PHOTO = os.path.join(ROOT, "art", "deck.jpg")
 TEXDIR = os.path.join(ROOT, "models", "textures", "deck")
 
 IW, IH = 1376, 768

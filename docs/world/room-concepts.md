@@ -6,7 +6,7 @@ Rooms come from `rooms.md`. Overarching stories are in `stories.md`.
 
 ## Map prompts
 
-Paste this prefix, then one **Map** block. Attach `docs/Maps/town.png` and add "match this style" to keep maps alike. Folk height sits only in the prefix *(open, question 1)*.
+Paste this prefix, then one **Map** block. Attach `art/town.png` and add "match this style" to keep maps alike. Folk height sits only in the prefix *(open, question 1)*.
 
 ```
 Top-down battle map for a fantasy tabletop role-playing game (D&D 5.5e).

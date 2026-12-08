@@ -86,7 +86,7 @@ GM asks Claude (or edits the folder), then pushes again. Example: townsfolk turn
 
 ## Trials before building
 
-1. **Done 2026-12-02.** Walls traced by eye from `RawMaps/kitchen.png` (13 walls) and `town.png` (11 walls, 6 doors, 1 light), checked by drawing them over the picture. Close enough for a nudge. Needs a top-down picture: `deck_f.png` and `splash` are side views. Fallback (GM marks picture) not needed.
+1. **Done 2026-12-02.** Walls traced by eye from `art/kitchen.png` (13 walls) and `town.png` (11 walls, 6 doors, 1 light), checked by drawing them over the picture. Close enough for a nudge. Needs a top-down picture: `deck_f.png` and `splash` are side views. Fallback (GM marks picture) not needed.
 2. Add-on writes floors; Better Levels reads them.
 3. Add-on reads Scene folders without Players being able to.
 4. Item Piles loot-on-death on 14.

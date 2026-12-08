@@ -1,6 +1,8 @@
 # Underfoot: concept
 
-*Status: expanded from the first pitch. Not agreed. See `decisions.md`.*
+*History: an older direction, kept for reference. Current: `CONTEXT.md` and `docs/adr/`.*
+
+*Status: expanded from the first pitch. Not agreed. See `docs/decisions.md`.*
 
 ## Pitch
 

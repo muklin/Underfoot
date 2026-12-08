@@ -1,6 +1,6 @@
 """Builds the splash picture (a Village under a cabinet) as a 3D scene in Blender.
 
-Source: docs/RawMaps/splash.png. Run inside Blender:
+Source: art/splash.png. Run inside Blender:
     ns = {}; exec(open(r".../tools/blender-splash-scene.py", encoding="utf-8").read(), ns)
     ns["build"](seed=1)          # replaces every UF_splash_ resource
     ns["render"](path)           # renders from the matched camera
@@ -21,7 +21,7 @@ import numpy as np
 from mathutils import Matrix, Vector, noise
 
 ROOT = r"K:\UnityProjects\Underfoot"
-SOURCE = os.path.join(ROOT, "docs", "RawMaps", "splash.png")
+SOURCE = os.path.join(ROOT, "art", "splash.png")
 BASE = "UF_splash_"
 ORIGIN = (-12.0, 24.0, 0.0)
 SCALE = 0.1

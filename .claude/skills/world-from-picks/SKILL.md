@@ -7,7 +7,7 @@ description: Build Underfoot's House from the Session Zero brief: Rooms, Routes,
 
 Input: `docs/sessions/00-session-zero.md` (the brief). Output: `docs/sessions/01-house.md`, a plain description the facilitator can read, plus the seed. If the brief has no seed, ask for one; never invent one without writing it down.
 
-Read `CONTEXT.md` (Room, Route, Nook, Warm spot, Household Clock, Big Event) and `docs/concept.md` first.
+Read `CONTEXT.md` (Room, Route, Nook, Warm spot, Household Clock, Big Event) and `docs/archive/concept.md` first.
 
 ## Steps
 

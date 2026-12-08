@@ -30,7 +30,7 @@ The five are small enough to leave open. Cutting them buys little and costs the 
 | In the session | Foundry | Foundry | Foundry plus app on screen |
 | Between sessions | Spreadsheet/chat | App: Operations, Weather, Household Clock, Tenders | Same |
 | Build cost | None | Moderate: reuse the orchestrator with an Underfoot pack | High |
-| Fits table direction | Partly | Yes (`docs/reference/foundry-table-direction.md`) | Not wanted there |
+| Fits table direction | Partly | Yes (`docs/archive/foundry-table-direction.md`) | Not wanted there |
 
 The existing split makes the middle option cheap: the Household Clock, Weather, Operations, the Encounter board and Tender already live in `gw-orchestrator`, and a game pack picks the service behind each slot. Underfoot would need:
 

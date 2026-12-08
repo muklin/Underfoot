@@ -1,5 +1,7 @@
 # Foundry Table direction
 
+*History: an older direction, kept for reference. Current: `CONTEXT.md` and `docs/adr/`.*
+
 Decided 2026-11-20 in a grilling session. Forked from Guild-Wars, then brought up to classic
 v2.57.0 (classic `origin/main`, merge of `parallel-terrain`) by merging it into the fork. The
 first cut was taken from tag `classic-v2.37.0` on the wrong branch, 20 versions behind. The
