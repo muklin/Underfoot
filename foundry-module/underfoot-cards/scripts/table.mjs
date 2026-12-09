@@ -56,6 +56,10 @@ export function find(table, wanted) {
   return card
 }
 
+// A rare Boon waits for the party's level, as the book gives out magic (docs/adr/0007). Loot is money.
+const FROM_LEVEL = { rare: 5, veryRare: 11, legendary: 17 }
+export const unlocked = (card, level = 1) => card.boon?.type === 'loot' || level >= (FROM_LEVEL[card.boon?.rarity] ?? 0)
+
 // A hand holds Boons only.
 export const bars = (side, place) => side === 'threat' && place.startsWith('hand:')
 
@@ -182,12 +186,13 @@ const operations = {
   },
 
   // A Pair goes straight into the stack. A Player has one Pair in play until the Gamemaster resets it.
-  pick(table, { boon, threat }, userId, isGM) {
+  pick(table, { boon, threat, level }, userId, isGM) {
     const [b, t] = [find(table, boon), find(table, threat)]
     if (b.side !== 'boon' || t.side !== 'threat') throw new Error('a Pair is one Boon card and one Threat card')
     for (const card of [b, t]) {
       if (placeOf(table, card.key) !== 'deck') throw new Error(`${card.name} is not in the Deck`)
     }
+    if (!isGM && !unlocked(b, level)) throw new Error(`${b.name} is too powerful for the party yet`)
     const { pairs } = table.state
     if (!isGM && pairs[userId]) throw new Error('You have already picked your pair. The GM must offer you to pick again first.')
     const result = relocate(table, [b, t], 'stack', { pick: { userId } })

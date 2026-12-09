@@ -8,7 +8,7 @@ One row per card. A number never changes; a new card takes the next free one. **
 
 | no | id | boon | twin |
 |---|---|---|---|
-| 1 | spirit-button | **Spirit's Button**<br><sub>any</sub><br>[Keep] Snap it and your Spirit takes another look at what just happened. | 69 |
+| 1 | spirit-button | **Spirit's Button**<br><sub>any</sub><br>[Keep] Rub it and your Spirit takes another look at what just happened. | 69 |
 | 2 | calendar-page | **Torn Calendar Page**<br><sub>any</sub><br>[Keep] A scrap showing what the Household will do next. | 70 |
 | 3 | second-shadow | **Second Shadow**<br><sub>any</sub><br>[When a Member would die] Their shadow steps in and takes the blow. | 71 |
 | 4 | thimble-helm | **Thimble Helm**<br><sub>high</sub><br>[Keep] A bright helm that has survived far worse than this. | 72 |

@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ballots, closeVote, emptyBook, leaders, removePitch, savePitch, startVote, tally } from '../foundry-module/underfoot/scripts/vote-logic.mjs'
+import { askVote, ballots, closeVote, emptyBook, leaders, removePitch, savePitch, startVote, tally } from '../foundry-module/underfoot/scripts/vote-logic.mjs'
 
 const stocked = (...titles) => titles.reduce((book, title) => savePitch(book, { title }), emptyBook())
 const mark = (id, choice, poll, isGM = false) => ({ id, isGM, mark: choice && { poll, choice } })
@@ -68,7 +68,7 @@ test('in Foundry: the GM sends, a Player votes, the result is announced', async 
     ChatMessage: { implementation: { create: async m => chat.push(m) } },
     Hooks: { once: (n, f) => { hooks[n] = f }, on: (n, f) => { hooks[n] = f } },
   })
-  const { cast, close, gmHtml, playerHtml, send } = await import('../foundry-module/underfoot/scripts/vote.mjs')
+  const { ask, autoClose, cast, close, gmHtml, playerHtml, send } = await import('../foundry-module/underfoot/scripts/vote.mjs')
 
   store.pitches = stocked('Beekeeper', '<Lost Cog>')
   const view = { ticked: new Set(['p1']), open: false, tie: false }
@@ -95,5 +95,29 @@ test('in Foundry: the GM sends, a Player votes, the result is announced', async 
   assert.deepEqual(store.pitches.pitches.map(p => p.title), ['Beekeeper'])
   game.user = users.get('sam')
   await assert.rejects(cast('p1'), /closed/)
+
+  // It closes itself when every connected Player has voted; one who is away is not waited for.
+  game.user = users.get('gm')
+  await ask('Cross tonight?', false)
+  users.get('sam').active = users.get('kim').active = true
+  game.user = users.get('sam')
+  await cast('yes')
+  assert.equal(await autoClose(), null)
+  users.get('kim').active = false
+  game.user = users.get('gm')
+  await autoClose()
+  assert.deepEqual([store.vote.status, store.vote.winner], ['done', 'yes'])
   assert.deepEqual(warned, [])
+})
+
+test('a Yes/No question: ties go to the GM, and the Pitches are untouched', () => {
+  const book = stocked('A', 'B')
+  assert.throws(() => askVote(book, {}, ' ', false), /question/)
+  const asked = askVote(book, {}, 'Cross tonight?', true)
+  assert.deepEqual(asked.vote.options.map(o => o.title), ['Yes', 'No'])
+  assert.throws(() => askVote(asked.book, asked.vote, 'Again?', true), /already/)
+  assert.ok(closeVote(asked.book, asked.vote, {}).tie)
+  const result = closeVote(asked.book, asked.vote, { sam: 'no' })
+  assert.deepEqual([result.vote.winner, result.vote.counts], ['no', { yes: 0, no: 1 }])
+  assert.deepEqual(result.book, asked.book)
 })

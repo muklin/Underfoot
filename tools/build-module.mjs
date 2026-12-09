@@ -4,6 +4,7 @@
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { BOONS } from './card-effects.mjs'
 import { load } from './deck.mjs'
 import { escape, roomName } from '../foundry-module/underfoot-cards/scripts/table.mjs'
 
@@ -56,9 +57,14 @@ export const backPicture = () => `<svg xmlns="http://www.w3.org/2000/svg" width=
 `
 
 export function moduleData({ rooms, cards }) {
+  // What each Boon card is built from.
+  const boons = new Map(BOONS.map(({ n, ...boon }) => [n, boon]))
   return {
     rooms: Object.fromEntries(rooms),
-    cards: cards.map(c => ({ ...c, img: `modules/underfoot-cards/cards/${fileName(c.key)}` })),
+    cards: cards.map(c => ({
+      ...c, img: `modules/underfoot-cards/cards/${fileName(c.key)}`,
+      ...(c.side === 'boon' && boons.has(c.number) ? { boon: boons.get(c.number) } : {}),
+    })),
   }
 }
 

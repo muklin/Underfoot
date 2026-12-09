@@ -2,7 +2,8 @@
 // marks it from the Drawing's right-click menu. It glows and shows its name on hover, and a click
 // opens a journal, a scene or a macro. Hidden means hidden on screen.
 
-import { FLAG, GOLD, ID, areaOf, follow, marked, share, shows, shutToPlayers, spotOf } from './hotspot-logic.mjs'
+import { openMissions } from './missions.mjs'
+import { FLAG, GOLD, ID, MISSIONS, areaOf, follow, marked, share, shows, shutToPlayers, spotOf } from './hotspot-logic.mjs'
 
 // Above tokens and drawings, below map pins.
 const Z = 750
@@ -105,7 +106,7 @@ async function build(drawing) {
   body.on('pointertap', event => {
     if (event.button !== 0 || elsewhere(event)) return
     Hooks.callAll('underfoot.hotspot', drawing, spot)
-    follow(spot, { user: game.user, resolve: uuid => fromUuid(uuid), warn })
+    follow(spot, { user: game.user, resolve: uuid => fromUuid(uuid), warn, board: openMissions })
       .catch(error => { console.error('underfoot | hotspot failed', error); warn(`Underfoot: ${error.message}`) })
   })
   return node
@@ -146,7 +147,7 @@ async function redraw() {
 
 // Revealing a hotspot shares its journal or page. A scene or macro the GM shares by hand.
 async function checkShared(spot) {
-  if (!spot.revealed || !spot.link) return
+  if (!spot.revealed || !spot.link || spot.link === MISSIONS) return
   const target = await fromUuid(spot.link)
   if (!target) return
   if (await share(target)) ui.notifications.info(`"${target.name}" is now shared with Players.`)
@@ -165,6 +166,7 @@ function linkOptions(chosen) {
   ])
   const listed = [
     option('', 'Nothing'),
+    option(MISSIONS, 'Missions here'),
     group('Journals', journals),
     group('Scenes', game.scenes.contents.map(scene => option(scene.uuid, scene.name))),
     group('Macros', game.macros.contents.map(macro => option(macro.uuid, macro.name))),

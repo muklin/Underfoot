@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { test } from 'node:test'
-import { entryFor, pathFor, plan, titleOf, wanted } from '../foundry-module/underfoot/scripts/journal-logic.mjs'
+import { entryFor, hotspotsPage, pathFor, plan, titleOf, wanted } from '../foundry-module/underfoot/scripts/journal-logic.mjs'
 import { sync } from '../foundry-module/underfoot/scripts/journal.mjs'
 
 test('templates and pictures stay out; files group into journals', () => {
@@ -43,6 +43,7 @@ function disk(tree) {
     },
     async getDirectoryHandle(name) { return disk(tree[name] ??= {}) },
     async getFileHandle(name) { tree[name] ??= ''; return file(tree, name) },
+    async removeEntry(name) { delete tree[name] },
   }
 }
 const file = (tree, name) => ({
@@ -54,7 +55,7 @@ const file = (tree, name) => ({
 function foundry() {
   let ids = 0
   const doc = data => ({
-    ...data, id: `d${++ids}`,
+    ...data, id: `d${++ids}`, uuid: `JournalEntry.d${ids}`,
     getFlag(scope, key) { return this.flags?.[scope]?.[key] },
     async update(change) { Object.assign(this, change) },
   })
@@ -71,6 +72,7 @@ function foundry() {
           const entry = doc({ ...data, folder: folders.find(f => f.id === data.folder) })
           const pages = []
           entry.pages = { contents: pages }
+          entry.update = async ({ folder: to, ...rest }) => Object.assign(entry, rest, to ? { folder: folders.find(f => f.id === to) } : {})
           entry.createEmbeddedDocuments = async (_name, made) => made.map(p => { const page = doc(p); pages.push(page); return page })
           journal.push(entry)
           return entry
@@ -78,11 +80,11 @@ function foundry() {
       },
     },
   })
-  return { journal, page: name => journal.flatMap(e => e.pages.contents).find(p => p.name === name) }
+  return { journal, folders, page: name => journal.flatMap(e => e.pages.contents).find(p => p.name === name) }
 }
 
 test('in Foundry: files become pages, and edits travel both ways', async () => {
-  const { journal, page } = foundry()
+  const { journal, folders, page } = foundry()
   const tree = {
     'README.md': '# GM Journal\n',
     people: { 'bo.md': '# Bo\nsmith\n', '_template.md': '# Name\n' },
@@ -103,7 +105,7 @@ test('in Foundry: files become pages, and edits travel both ways', async () => {
 
   // A page made by hand in Foundry gets a file.
   const scene = journal.find(e => e.name === 'Scene: Deck')
-  await scene.createEmbeddedDocuments('JournalEntryPage', [{ name: 'Moth Night', type: 'text', text: { format: 1, content: '<p>moths</p>' } }])
+  await scene.createEmbeddedDocuments('JournalEntryPage', [{ name: 'Moth Night', type: 'text', text: { format: 1, content: '<p>moths</p>\n\n<!-- -->\n\n' } }])
   await sync(folder)
   assert.equal(tree.scenes.deck.encounters['moth-night.md'], 'moths\n')
 
@@ -116,6 +118,50 @@ test('in Foundry: files become pages, and edits travel both ways', async () => {
   assert.deepEqual(await sync(folder), { toFoundry: 0, toFiles: 0, conflicts: [] })
 
   await assert.rejects(sync(disk({ 'README.md': '# Underfoot' })), /not the campaign folder/)
+
+  // Hotspots are written out, and the list never becomes a journal page.
+  const spot = (name, link) => ({
+    flags: { underfoot: { hotspot: { name, link, revealed: true } } },
+    async update(change) { this.flags.underfoot.hotspot.link = change['flags.underfoot.hotspot.link'] },
+  })
+  const hall = spot('Ground floor Hall', '')
+  game.scenes = { contents: [{ name: 'Home', drawings: { contents: [spot('Shed', 'missions'), {}, hall] } }] }
+  globalThis.fromUuidSync = uuid => journal.find(e => e.uuid === uuid) && { documentName: 'JournalEntry', name: journal.find(e => e.uuid === uuid).name }
+  await sync(folder)
+  // A hotspot with nothing linked gets a hidden journal of its own name, and a file.
+  const room = journal.find(e => e.name === 'Ground floor Hall')
+  assert.deepEqual([room.folder.name, room.ownership.default], ['Rooms', 0])
+  assert.equal(hall.flags.underfoot.hotspot.link, room.uuid)
+  assert.equal(tree.rooms['ground-floor-hall.md'], '# Ground floor Hall\n')
+  assert.match(tree['hotspots.md'], /\| Ground floor Hall \| yes \| JournalEntry: Ground floor Hall \|\n\| Shed \| yes \| Missions \|\n$/)
+  // Written about in Foundry, it travels back; nothing is made twice.
+  room.pages.contents[0].text = { format: 2, markdown: '# Ground floor Hall\nShoes.' }
+  await sync(folder)
+  assert.equal(tree.rooms['ground-floor-hall.md'], '# Ground floor Hall\nShoes.\n')
+  assert.equal(journal.filter(e => e.name === 'Ground floor Hall').length, 1)
+
+  // A file moved into a Level folder takes its journal there.
+  tree.rooms.ground = { 'ground-floor-hall.md': tree.rooms['ground-floor-hall.md'] }
+  delete tree.rooms['ground-floor-hall.md']
+  await sync(folder)
+  assert.equal(room.folder.name, 'Ground')
+  assert.deepEqual(Object.keys(tree.rooms), ['ground'])
+  // A journal dragged to another Level takes its file there.
+  room.folder = folders.find(f => f.name === 'Basement')
+  await sync(folder)
+  assert.equal(tree.rooms.basement['ground-floor-hall.md'], '# Ground floor Hall\nShoes.\n')
+  assert.deepEqual(tree.rooms.ground, {})
+  assert.equal(journal.filter(e => e.name === 'Ground floor Hall').length, 1)
+
+  // Delete a linked journal and it comes back in its Level, linked again.
+  journal.splice(journal.indexOf(room), 1)
+  await sync(folder)
+  const again = journal.find(e => e.name === 'Ground floor Hall')
+  assert.equal(again.folder.name, 'Basement')
+  assert.equal(hall.flags.underfoot.hotspot.link, again.uuid)
+  assert.deepEqual(await sync(folder), { toFoundry: 0, toFiles: 0, conflicts: [] })
+  assert.ok(!journal.some(e => e.pages.contents.some(p => p.name === 'Hotspots')))
+  assert.match(hotspotsPage([]), /None yet/)
 })
 
 test('the real campaign folder passes the folder check', () => {

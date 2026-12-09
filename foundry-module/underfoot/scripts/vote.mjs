@@ -2,7 +2,7 @@
 // The list and the vote are world settings; a Player's vote is a mark on their own user.
 // Secret and private mean hidden on screen.
 
-import { ballots, bookOf, closeVote, leaders, removePitch, savePitch, startVote, tally, voting } from './vote-logic.mjs'
+import { askVote, ballots, bookOf, closeVote, leaders, list as listOf, removePitch, row, savePitch, startVote, tally, voting } from './vote-logic.mjs'
 
 const ID = 'underfoot'
 
@@ -34,6 +34,12 @@ export async function send(ids, open) {
   await saveVote(result.vote)
 }
 
+export async function ask(question, open) {
+  const result = askVote(book(), current(), question, open)
+  await saveBook(result.book)
+  await saveVote(result.vote)
+}
+
 export async function close(choice) {
   const vote = current()
   const result = closeVote(book(), vote, voting(vote) ? picks(vote) : {}, choice)
@@ -43,12 +49,30 @@ export async function close(choice) {
   const winner = result.vote.options.find(o => o.id === result.vote.winner)
   await ChatMessage.implementation.create({
     speaker: { alias: 'Underfoot' },
-    content: `<p>The vote is in: <strong>${escape(winner.title)}</strong></p>`,
+    content: result.vote.question
+      ? `<p>${escape(result.vote.question)} <strong>${winner.title}</strong> (Yes ${result.vote.counts.yes}, No ${result.vote.counts.no})</p>`
+      : `<p>The vote is in: <strong>${escape(winner.title)}</strong></p>`,
   })
   return result
 }
 
 export const cancel = () => saveVote({})
+
+// Closes the vote once every Player now connected has voted. A tie waits for the GM.
+let closing = false
+export async function autoClose() {
+  const vote = current()
+  if (closing || !voting(vote)) return null
+  const made = picks(vote)
+  const present = players().filter(u => u.active)
+  if (!present.length || present.some(u => !made[u.id])) return null
+  closing = true
+  try {
+    return await close()
+  } finally {
+    closing = false
+  }
+}
 
 export async function cast(choice) {
   const vote = current()
@@ -74,46 +98,50 @@ async function editPitch(pitch) {
 const lines = text => escape(text).replace(/\n/g, '<br>')
 const voters = (vote, made, option) => Object.entries(made).filter(([, c]) => c === option.id).map(([id]) => escape(nameOf(id)))
 
-export function gmHtml(vote, list, made, { ticked, open, tie }) {
+export function gmHtml(vote, book, made, { ticked, open, tie, question = '' }) {
+  const asked = vote.question ? `<p><b>${escape(vote.question)}</b></p>` : ''
   if (voting(vote)) {
     const counts = tally(vote, made)
     const tied = tie ? leaders(vote, made).map(o => o.id) : []
-    const rows = vote.options.map(o => `<li><b>${escape(o.title)}</b>: ${counts[o.id]}
-      <small>${voters(vote, made, o).join(', ')}</small>
-      ${tied.includes(o.id) ? `<button type="button" data-action="declare" data-id="${o.id}">Choose this one</button>` : ''}</li>`)
+    const rows = vote.options.map(o => row(`<b>${escape(o.title)}</b>: ${counts[o.id]}
+      <small>${voters(vote, made, o).join(', ')}</small>`,
+      tied.includes(o.id) ? `<button type="button" data-action="declare" data-id="${o.id}">Choose this one</button>` : ''))
     const waiting = players().filter(u => !made[u.id]).map(u => escape(u.name))
-    return `<p>${vote.open ? 'Open' : 'Secret'} vote running.</p><ul>${rows.join('')}</ul>
+    return `<p>${vote.open ? 'Open' : 'Secret'} vote running.</p>${asked}${listOf(rows)}
       <p>${waiting.length ? `Not voted: ${waiting.join(', ')}` : 'Everyone has voted.'}</p>
       ${tie ? '<p><strong>A tie: choose the winner.</strong></p>' : ''}
       <button type="button" data-action="closeVote">Close vote</button>
       <button type="button" data-action="cancelVote">Cancel vote</button>`
   }
   const won = vote.status === 'done' ? vote.options.find(o => o.id === vote.winner) : null
-  const rows = list.pitches.map(p => `<li><label><input type="checkbox" data-id="${p.id}" ${ticked.has(p.id) ? 'checked' : ''}> <b>${escape(p.title)}</b></label>
-    <p>${lines(p.text)}</p>
-    <button type="button" data-action="edit" data-id="${p.id}">Change</button>
-    <button type="button" data-action="remove" data-id="${p.id}">Delete</button></li>`)
-  const chosen = list.chosen.map(p => `<li>${escape(p.title)}</li>`).reverse()
-  return `${won ? `<p>Last vote: <strong>${escape(won.title)}</strong> won.</p>` : ''}
-    ${rows.length ? `<ul class="plain">${rows.join('')}</ul>` : '<p>No Pitches yet.</p>'}
+  const rows = book.pitches.map(p => row(
+    `<label><input type="checkbox" data-id="${p.id}" ${ticked.has(p.id) ? 'checked' : ''}> <b>${escape(p.title)}</b></label> ${lines(p.text)}`,
+    `<button type="button" data-action="edit" data-id="${p.id}">Change</button>
+    <button type="button" data-action="remove" data-id="${p.id}">Delete</button>`))
+  const chosen = book.chosen.map(p => `<li>${escape(p.title)}</li>`).reverse()
+  return `${won ? `<p>Last vote: ${vote.question ? `${escape(vote.question)} <strong>${won.title}</strong>` : `<strong>${escape(won.title)}</strong> won`}.</p>` : ''}
+    ${rows.length ? listOf(rows) : '<p>No Pitches yet.</p>'}
     <button type="button" data-action="add">New Pitch</button>
     <label><input type="checkbox" data-open ${open ? 'checked' : ''}> Open vote (Players see who picked what)</label>
     <button type="button" data-action="send">Send to Players</button>
+    <h4>Yes/No question</h4>
+    <input type="text" data-question value="${escape(question)}" placeholder="Do we cross tonight?">
+    <button type="button" data-action="ask">Ask Players</button>
     ${chosen.length ? `<h4>Won earlier</h4><ul>${chosen.join('')}</ul>` : ''}`
 }
 
 export function playerHtml(vote, made, userId) {
+  const asked = vote.question ? `<p><b>${escape(vote.question)}</b></p>` : ''
   if (voting(vote)) {
     const mine = made[userId]
-    const rows = vote.options.map(o => `<li><b>${escape(o.title)}</b>
-      <p>${lines(o.text)}</p>
-      ${vote.open ? `<p><small>${voters(vote, made, o).join(', ')}</small></p>` : ''}
-      <button type="button" data-action="vote" data-id="${o.id}">${mine === o.id ? '✔ Your vote' : 'Vote for this'}</button></li>`)
-    return `<p>What should happen next? You may change your vote until it closes.</p><ul>${rows.join('')}</ul>`
+    const rows = vote.options.map(o => row(
+      `<b>${escape(o.title)}</b> ${lines(o.text)}${vote.open ? ` <small>${voters(vote, made, o).join(', ')}</small>` : ''}`,
+      `<button type="button" data-action="vote" data-id="${o.id}">${mine === o.id ? '✔ Your vote' : 'Vote for this'}</button>`))
+    return `${asked || '<p>What should happen next?</p>'}<p><small>You may change your vote until it closes.</small></p>${listOf(rows)}`
   }
   if (vote.status !== 'done') return '<p>No vote is running.</p>'
   const rows = vote.options.map(o => `<li>${o.id === vote.winner ? '<strong>' : ''}${escape(o.title)}: ${vote.counts[o.id]}${o.id === vote.winner ? '</strong> (won)' : ''}</li>`)
-  return `<p>The vote is closed.</p><ul>${rows.join('')}</ul>`
+  return `<p>The vote is closed.</p>${asked}<ul>${rows.join('')}</ul>`
 }
 
 // ---- The window
@@ -140,6 +168,9 @@ function define() {
         async send() {
           if (await attempt(() => send([...this.ticked], this.open))) this.ticked.clear()
         },
+        async ask() {
+          if (await attempt(() => ask(this.question, this.open))) this.question = ''
+        },
         closeVote() {
           return attempt(async () => {
             this.tie = Boolean((await close()).tie)
@@ -157,6 +188,7 @@ function define() {
     ticked = new Set()
     open = false
     tie = false
+    question = ''
 
     async _renderHTML() {
       const vote = current()
@@ -176,6 +208,7 @@ function define() {
       for (const box of this.element.querySelectorAll('input[data-id]')) {
         box.addEventListener('change', () => this.ticked[box.checked ? 'add' : 'delete'](box.dataset.id))
       }
+      this.element.querySelector('input[data-question]')?.addEventListener('input', event => { this.question = event.target.value })
       this.element.querySelector('input[data-open]')?.addEventListener('change', event => { this.open = event.target.checked })
     }
   }
@@ -204,7 +237,17 @@ if (typeof Hooks !== 'undefined') {
     const vote = current()
     if (!game.user.isGM && voting(vote) && !picks(vote)[game.user.id]) openVote()
   })
-  Hooks.on('updateUser', refresh)
+  // One GM's screen closes the vote when the last Player votes.
+  Hooks.on('updateUser', (user, changes) => {
+    refresh()
+    if (game.users.activeGM?.id !== game.user.id || !changes?.flags?.[ID]?.vote) return
+    attempt(async () => {
+      if (!(await autoClose())?.tie) return
+      await openVote()
+      shown.tie = true
+      shown.render()
+    })
+  })
   Hooks.on('getSceneControlButtons', controls => {
     const tools = controls.tokens?.tools
     if (!tools) return

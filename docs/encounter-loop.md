@@ -6,7 +6,7 @@ How a weekly session runs and how content keeps ahead of it. Terms: `../CONTEXT.
 
 | | Mission Encounter | Random Encounter |
 |---|---|---|
-| Comes from | a Mission the Players voted for | the Encounter draw (`deck/rules.md`) |
+| Comes from | a Mission Players joined, or voted for | the Encounter draw (`deck/rules.md`) |
 | Prepared | between sessions | not at all; drawn at the table |
 | Map | the Mission's own Scenes | a fitting Scene, else the Room kind's stock map |
 
@@ -32,6 +32,15 @@ One GM-only window in Foundry, top to bottom:
 
 If this ends a Mission successfully, the party gains a character level (`adr/0006-levels-from-missions-not-xp.md`).
 
+## Missions and the Schedule
+
+*Built (`foundry-module/underfoot/README.md`).*
+
+- The GM lists Missions at a Hotspot. A Player joins there.
+- Each Mission says how many Players it needs, one or more.
+- Its Encounters join the Schedule when the first Player joins, in that order. The GM may reorder at any time.
+- Players who are not in an Encounter are invited to run its foes (`adr/0008-missions-are-joined.md`).
+
 ## Pitch vote
 
 *Built: **Pitch vote** button in the token tools (`foundry-module/underfoot/README.md`).*
@@ -39,9 +48,11 @@ If this ends a Mission successfully, the party gains a character level (`adr/000
 - The GM sets up the options before sending: new Pitches, or old ones ticked from the private list.
 - A Pitch is a title and a few lines. Nothing is built until it wins.
 - One vote each. The GM picks open or secret when sending.
+- It closes when every connected Player has voted, or when the GM says.
 - The GM breaks ties.
 - Losing Pitches stay in the list, to edit or delete.
 - The GM can call it at any time; best before the current Mission ends, to leave time to build.
+- The same window asks a Yes/No question. It leaves the Pitches alone.
 
 ## Random Encounters
 
@@ -72,6 +83,7 @@ Each Scene follows `scene-workflow.md`. Its 15-minute build is also the exceptio
 
 - Guild Points: depends on `../CONTEXT.md`, question 8.
 - Who gets a Boon when several Players take part. The GM chooses for now.
+- Whether Players who did not join a Mission gain its level.
 - Until a Room kind has its stock map, an Encounter there is described aloud *(proposed)*.
 
 ## To build

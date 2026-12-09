@@ -3,6 +3,7 @@
 import { ID, applyMoves, ensureHands, loadData, readTable, refreshCards, saveState } from './store.mjs'
 import { apply, arrivals, bars, can, cardTitle, escape, roomName, twinText } from './table.mjs'
 import { mountTray, openHand, openManager, openPick, redraw, toggleTray } from './windows.mjs'
+import { FOLDER as BOONS, buildBoons, roundOf } from './boons.mjs'
 
 const SOCKET = `module.${ID}`
 const REPLY_MS = 15000
@@ -29,7 +30,9 @@ const inTurn = task => {
 
 const gmIds = () => game.users.filter(u => u.isGM).map(u => u.id)
 
-const BOONS = 'Underfoot Boons'
+// The highest level among the Players' characters.
+export const partyLevel = () => Math.max(1, ...game.users.filter(u => !u.isGM)
+  .map(u => u.character?.system?.details?.level ?? 0))
 
 // The Player's character, and a copy of the card's item on it.
 async function makeItem(user, card) {
@@ -52,9 +55,11 @@ async function perform(action, args, userId) {
     if (args.userId && (!winner || winner.isGM)) throw new Error('choose a Player')
   }
   const current = await table()
-  const result = apply(current, action, args, userId, user.isGM)
+  const result = apply(current, action, action === 'pick' ? { ...args, level: partyLevel() } : args, userId, user.isGM)
   // The item comes first, so a missing item leaves the card in the hand.
-  const made = action === 'play' ? await makeItem(user, result.card) : null
+  // An event card makes no item: playing it says what happens.
+  const event = action === 'play' && result.card.boon?.type === 'event'
+  const made = action === 'play' && !event ? await makeItem(user, result.card) : null
   try {
     await applyMoves(current, result.moves)
     await saveState(result.state)
@@ -67,6 +72,13 @@ async function perform(action, args, userId) {
       speaker: { alias: 'Underfoot' },
       whisper: [...new Set([userId, ...gmIds()])],
       content: `<p>${escape(user.name)} plays ${escape(cardTitle(result.card))}: ${escape(made.item.name)} is now in ${escape(made.actor.name)}'s inventory.</p>`,
+    })
+  }
+  if (event) {
+    await ChatMessage.implementation.create({
+      speaker: { alias: 'Underfoot' },
+      whisper: [...new Set([userId, ...gmIds()])],
+      content: `<p>${escape(user.name)} plays ${escape(cardTitle(result.card))}.</p><p>${escape(result.card.boon.effect)}</p>`,
     })
   }
   if (action === 'award') {
@@ -115,7 +127,7 @@ async function perform(action, args, userId) {
       content: `<p>${escape(user.name)} added a Pair: ${escape(cardTitle(pair.boon))} and ${escape(cardTitle(pair.threat))}.</p>`,
     })
   }
-  return { name: result.card?.name }
+  return { name: result.card?.name, item: Boolean(made) }
 }
 
 // A Gamemaster acts directly. A Player asks the Gamemaster's screen to act.
@@ -167,8 +179,19 @@ export function setup(newPlace) {
   })
 }
 
+// Gamemaster: makes or remakes the items in the folder "Underfoot Boons" from the library.
+export async function makeBoons() {
+  if (!game.user.isGM) throw new Error('a Gamemaster makes the Boon items')
+  data = await loadData()
+  const done = await buildBoons(data.cards)
+  ui.notifications.info(`Underfoot: ${done.made} Boon items made, ${done.removed} removed.`)
+  if (done.failed.length) ui.notifications.warn(`Underfoot: not made: ${done.failed.join('; ')}`, { permanent: true })
+  return done
+}
+
 // Macro commands. Each runs with the rights of whoever triggers it.
 const api = {
+  makeBoons: () => makeBoons(),
   open: () => openManager(),
   pickWindow: () => openPick(),
   draw: ({ room = '', showAll = false } = {}) => request('draw', { room, showAll }),
@@ -210,6 +233,19 @@ Hooks.once('init', () => {
 const makeHands = () => { if (game.users.activeGM?.id === game.user.id) inTurn(ensureHands).catch(() => {}) }
 Hooks.once('ready', () => { game.socket.on(SOCKET, receive); makeHands(); mountTray() })
 Hooks.on('createUser', makeHands)
+
+// A Boon marked once a round is refused a second casting in the same round of a fight.
+Hooks.on('dnd5e.preUseLinkedSpell', ({ item }) => {
+  const now = roundOf(game.combat)
+  if (!now || !item.getFlag(ID, 'oncePerRound') || item.getFlag(ID, 'usedRound') !== now) return true
+  ui.notifications.warn(`${item.name}: not twice in one round.`)
+  return false
+})
+Hooks.on('dnd5e.postUseLinkedSpell', ({ item }) => {
+  const now = roundOf(game.combat)
+  // The last use destroys the item.
+  if (now && item.getFlag(ID, 'oncePerRound') && item.actor?.items.has(item.id)) item.setFlag(ID, 'usedRound', now)
+})
 
 // Foundry's own Draw, Pass and Deal buttons keep the same rule: no Threat goes into a hand.
 function refuse(stacks, cards) {

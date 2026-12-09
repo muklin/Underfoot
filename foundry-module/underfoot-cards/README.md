@@ -20,6 +20,11 @@ Open **Underfoot cards** in the token tools on the left, then the **Table** tab.
 1. **Set up or update cards.** Choose where new cards go: Deck or reserve.
 2. To hold cards back, move them from Deck to Reserve.
 3. **Draw starting Threats** with a seed you choose. This works once.
+4. **Make Boon items.** Builds the folder "Underfoot Boons" from the dnd5e library; press again after card changes. Copies already on characters are not changed.
+
+Pick a Pair hides rare Boons until the party is level 5, very rare until 11 (the highest level among Players' characters). The GM sees all.
+
+Players need the dnd5e setting **Allow Summoning** and the **Create New Tokens** permission to use a summoning Boon.
 
 ## Play
 
@@ -28,7 +33,7 @@ The Gamemaster runs the cards, as the GM.
 | Who | Does |
 |---|---|
 | Any Player | **Pick a Pair**: one Boon and one Threat card go straight into the Encounter stack. One Pair in play per Player |
-| Any Player | **My hand** (token tools) shows or hides your hand as a fan of cards at the bottom of the screen. Hover a card to see a large copy above it; click a Boon to play it. The card goes to the Discard and its item (from the folder "Underfoot Boons") goes into your character's inventory |
+| Any Player | **My hand** (token tools) shows or hides your hand as a fan of cards at the bottom of the screen. Hover a card to see a large copy above it; click a Boon to play it. The card goes to the Discard and its item (from the folder "Underfoot Boons") goes into your character's inventory. An event card makes no item: chat says what happens |
 | Gamemaster | **Table** tab, **Start Encounter**: the Encounter draw for a Room (`docs/deck/rules.md`) |
 | Gamemaster | **Table** tab, **Boons in the last Encounter**: when it is defeated, pick the Player and the Boon goes into their hand |
 | Gamemaster | **Table** tab, **Pairs in play**: see who added what, let one Player (or everyone) add another |

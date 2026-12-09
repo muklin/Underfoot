@@ -12,9 +12,18 @@ const bar = text => text.replace(/\|/g, '\\|')
 export function effectsDoc(cards = load().cards) {
   const byNumber = new Map(cards.map(c => [c.number, c]))
   const mark = card => card.text.match(/^\[(.+?)\]/)?.[1].replace(/ .*/, '') ?? ''
+  const rules = b => ({
+    item: b.base,
+    magic: b.adamantine ? `Adamantine ${b.base}` : `${b.base} +1`,
+    spell: `${b.uses ? `${b.uses} uses` : 'One use'}: ${b.base}${b.free ? ', free action' : ''}${b.oncePerRound ? ', not twice in one round' : ''}`,
+    summon: `One use: summons ${b.base}, 1 minute`,
+    trinket: `${b.once ? 'One use. ' : ''}${b.effect}`,
+    loot: b.effect,
+    event: `No item. ${b.effect}`,
+  })[b.type]
   const boons = BOONS.map(b => {
     const card = byNumber.get(b.n)
-    return `| ${card.name} | ${mark(card)} | ${b.kind}, ${b.rarity} | ${b.price} | ${bar(b.effect)} |`
+    return `| ${card.name} | ${mark(card)} | ${bar(b.object ?? '')} | ${b.rarity} | ${b.price} | ${bar(rules(b))} |`
   })
   const threats = THREATS.map(t => {
     const card = byNumber.get(t.n)
@@ -23,14 +32,14 @@ export function effectsDoc(cards = load().cards) {
   const missing = [...new Set(THREATS.flatMap(t => t.who).filter(w => w.endsWith('*')).map(w => w.slice(0, -1)))]
   return `# Card effects
 
-*Draft, for review.* What each card does in the D&D 5.5e rules. A Boon is an item: **Price** is in Shells (the rules' gold). A Threat names the creatures that take part. Saving throw DC 13, trap damage 2d10 ("Dangerous") or 4d10 ("Deadly").
+*Draft, for review.* What each card does in the D&D 5.5e rules. A Boon's rules come from the dnd5e library (\`docs/adr/0007-boons-from-the-library.md\`); **Price** is in Shells (the rules' gold). A Threat names the creatures that take part. Saving throw DC 13, trap damage 2d10 ("Dangerous") or 4d10 ("Deadly").
 
-A **Keep** Boon is played out of a Player's hand to create its item and give it to a character. A **When** card goes off at the moment it names. Source: \`tools/card-effects.mjs\`; this file is written from it (\`node tools/card-effects-doc.mjs\`). The Boons are Foundry items (\`node tools/foundry-boons.mjs\`).
+A **Keep** Boon is played out of a Player's hand to create its item and give it to a character. A **When** card goes off at the moment it names. Source: \`tools/card-effects.mjs\`; this file is written from it (\`node tools/card-effects-doc.mjs\`). The items are made in Foundry: Underfoot cards, **Table** tab, **Make Boon items**. Rare Boons open at party level 5, very rare at 11.
 
-## Boons (items)
+## Boons
 
-| Card | Mark | Item | Price | Effect |
-|---|---|---|---|---|
+| Card | Mark | The thing | Rarity | Price | Rules |
+|---|---|---|---|---|---|
 ${boons.join('\n')}
 
 ## Threats

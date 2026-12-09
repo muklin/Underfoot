@@ -56,7 +56,7 @@ The one person who runs the table, loads Scenes, holds their secrets and runs ev
 _Avoid_: DM, Encounter Master, game runner
 
 **Party**:
-The Players' characters, acting as one group that chooses and travels together.
+The Players' characters, one group that travels together. A Mission's Encounters are played by those who joined it (`docs/adr/0008-missions-are-joined.md`).
 
 **Colony** *(open, question 8)*:
 Underfoot's name for a Guild, in text a Player reads. In contracts, saves and code it stays `guild`. Whether each Player runs a Colony with a squad of characters, or the party is one Colony, is open.
@@ -129,8 +129,16 @@ Anything that happens in a Scene, apart from talk the Players start and shopping
 _Avoid_: event
 
 **Mission**:
-A piece of storyline the party can take on, with the Scenes and Encounters it needs. The Players vote for which comes next. Prepared between sessions. The party gains a character level only when it succeeds at a Mission; failing or walking away gives none. There is no XP.
+A piece of storyline Players can take on, with the Scenes and Encounters it needs. Offered at a Hotspot, where Players join it, or chosen by Pitch vote. Each says how many Players it needs, one or more. Prepared between sessions. The party gains a character level only when it succeeds at a Mission; failing or walking away gives none. There is no XP.
 _Avoid_: story Encounter (for the whole), quest
+
+**Schedule**:
+The Encounters of joined Missions, in the order the Missions were raised, as the Players see them on the Home scene. The GM may reorder it at any time.
+_Avoid_: queue
+
+**Foe player** *(proposed)*:
+A Player not in an Encounter who runs its enemy creatures. The GM still runs the table.
+_Avoid_: Encounter Master, guest GM
 
 **Pitch**:
 A title and a few lines offering a Mission that is not built yet. Players vote between Pitches, one vote each; the GM says on sending whether the vote is open or secret, and breaks ties. The GM then builds the winner. Losing Pitches stay in the GM's private list for later votes.
@@ -200,7 +208,7 @@ _Avoid_: platinum
 ### Cards
 
 **Boon card**:
-A card holding something good: a magic item, a one-time use or a special effect. Either kept by a Player or set off at a certain time. Each has a real rules effect (`docs/deck/effects.md`), and is also a Foundry item.
+A card holding something good: a magic item, a one-time use or a special effect. Either kept by a Player or set off at a certain time. Each has a real rules effect taken from the dnd5e library (`docs/deck/effects.md`), and is also a Foundry item, except an event card (Ringing Phone, Power Cut, Ant Debt, Cork Float). A rare Boon cannot be picked before party level 5, a very rare one before 11.
 
 **Threat card**:
 A card holding a dangerous situation or an enemy NPC. Either kept by a Player or set off at a certain time. Not a Guild Wars Threat: it has no rank.

@@ -1,8 +1,8 @@
 // The two windows: card manager and Pick a Pair.
 
 import { ID } from './store.mjs'
-import { PLACE_NAMES, can, cardTitle, escape, fold, placeOf, roomName, twinText } from './table.mjs'
-import { request, rightsOf, setup, table } from './module.mjs'
+import { PLACE_NAMES, can, cardTitle, escape, fold, placeOf, roomName, twinText, unlocked } from './table.mjs'
+import { makeBoons, partyLevel, request, rightsOf, setup, table } from './module.mjs'
 
 const options = (entries, chosen = '') => entries
   .map(([value, label]) => `<option value="${escape(value)}"${value === chosen ? ' selected' : ''}>${escape(label)}</option>`)
@@ -20,6 +20,13 @@ async function attempt(task) {
     ui.notifications.warn(error.message)
     return false
   }
+}
+
+// Plays a Boon from the Player's own hand, and says where it went.
+async function play(key) {
+  let done
+  if (!await attempt(async () => { done = await request('play', { key }) })) return
+  ui.notifications.info(done?.item ? 'Played. The item is in your inventory.' : 'Played.')
 }
 
 let Manager, Picker, Hand, manager, picker, hand
@@ -69,6 +76,7 @@ function define() {
           }))
         },
         undo() { return attempt(() => request('undo')) },
+        boons() { return attempt(makeBoons) },
         start() {
           return attempt(() => request('start', {
             seed: this.value('seed').trim(), players: Number(this.value('players')),
@@ -209,7 +217,8 @@ function define() {
                value="${escape(this.kept.players ?? (players().length || 4))}">
              <button type="button" data-action="start">Draw starting Threats</button></div>`
       const rooms = [...current.rooms.keys()].map(key => [key, roomName(key)])
-      return `<div class="bar"><button type="button" data-action="setup">Set up or update cards</button></div>
+      return `<div class="bar"><button type="button" data-action="setup">Set up or update cards</button>
+        <button type="button" data-action="boons">Make Boon items</button></div>
         ${start}
         <div class="bar">
           <select data-keep="enterRoom">${options([['', 'Room'], ...rooms], this.kept.enterRoom)}</select>
@@ -257,6 +266,7 @@ function define() {
       }
       const rows = side => [...current.cards.values()]
         .filter(c => c.side === side && placeOf(current, c.key) === 'deck')
+        .filter(c => side !== 'boon' || game.user.isGM || unlocked(c, partyLevel()))
         .sort((a, b) => a.name.localeCompare(b.name))
         .map(c => {
           const where = c.rooms.map(r => current.rooms.has(r) ? roomName(r) : r).join(', ')
@@ -298,10 +308,7 @@ function define() {
           new foundry.applications.apps.ImagePopout({ src: target.dataset.src, window: { title: target.dataset.name } })
             .render({ force: true })
         },
-        async play(event, target) {
-          const played = await attempt(() => request('play', { key: target.dataset.key }))
-          if (played) ui.notifications.info('Played. The item is in your inventory.')
-        },
+        play(event, target) { return play(target.dataset.key) },
       },
     }
 
@@ -359,9 +366,9 @@ async function playFromTray(event) {
   if (!card || card.dataset.side !== 'boon') return
   const yes = await foundry.applications.api.DialogV2.confirm({
     window: { title: 'Play a card' },
-    content: `<p>Play ${escape(card.dataset.name)}? Its item goes into your character's inventory.</p>`,
+    content: `<p>Play ${escape(card.dataset.name)}?</p>`,
   })
-  if (yes && await attempt(() => request('play', { key: card.dataset.key }))) ui.notifications.info('Played. The item is in your inventory.')
+  if (yes) await play(card.dataset.key)
 }
 
 // The fan stands on screen for every Player, and the My hand button shows or hides it.

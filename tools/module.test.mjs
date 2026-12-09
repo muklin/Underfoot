@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { cardPicture, moduleData, wrap } from './build-module.mjs'
 import { load } from './deck.mjs'
 import { fakeFoundry } from './fake-foundry.mjs'
-import { apply, arrivals, can, newState, order, placeOf } from '../foundry-module/underfoot-cards/scripts/table.mjs'
+import { apply, arrivals, can, newState, order, placeOf, unlocked } from '../foundry-module/underfoot-cards/scripts/table.mjs'
 
 const rooms = new Map([['pantry', ['food']], ['shed', ['wet']]])
 const card = (id, side, where = 'any') => ({ key: `${id}:${side}`, side, name: `${side} ${id}`, rooms: [where], text: 't' })
@@ -338,7 +338,11 @@ test('in Foundry: set up, move cards through every place, Players ask the Gamema
   assert.match((await ask('undo', {}, 'sam')).error, /may not/)
 
   // A Pair goes straight in, and the Gamemaster alone is told who added it.
-  const free = side => data.cards.find(c => c.side === side && placeOf(now(), c.key) === 'deck').key
+  const free = side => data.cards.find(c => c.side === side && placeOf(now(), c.key) === 'deck' && (side === 'threat' || unlocked(c, 1))).key
+  // A rare Boon waits for the party's level.
+  const rare = data.cards.find(c => c.name === 'Rusted Key').key
+  await api.addToDeck(rare).catch(() => {})
+  assert.match((await ask('pick', { boon: rare, threat: free('threat'), level: 20 }, 'kim')).error, /too powerful/)
   const before = count('stack')
   assert.equal((await ask('pick', { boon: free('boon'), threat: free('threat') }, 'kim')).error, undefined)
   assert.equal(count('stack'), before + 2)
@@ -372,6 +376,13 @@ test('in Foundry: set up, move cards through every place, Players ask the Gamema
   await assert.rejects(async () => api.move(bad, 'hand:sam'), /only a Boon/)
   assert.equal(placeOf(now(), bad), 'deck')
   assert.match((await ask('play', { key: bad }, 'sam')).error, /only a Boon/)
+  // An event card makes no item: chat says what happens.
+  const phone = data.cards.find(c => c.name === 'Ringing Phone').key
+  await api.move(phone, 'hand:sam')
+  assert.equal((await ask('play', { key: phone }, 'sam')).result.item, false)
+  assert.equal(placeOf(now(), phone), 'discard')
+  assert.equal(samActor.items.length, 1)
+  assert.match(world.chat.at(-1).content, /Household member/)
   const spare = data.cards.find(c => c.side === 'boon' && c.name !== boonName && c.key !== bare && placeOf(now(), c.key) === 'deck').key
   await api.move(spare, 'hand:sam')
   // The hand as a fan: a card each, tilted from the middle, no numbers; an empty hand draws nothing.

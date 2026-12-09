@@ -11,6 +11,7 @@
 ## Pairs
 
 - A Player picks a Boon card and a Threat card together (`player-handout.md`).  The Threat pays for the Boon.
+- A rare Boon cannot be picked before party level 5, a very rare one before 11 (`docs/adr/0007-boons-from-the-library.md`).
 - A Pair goes straight into the Encounter stack. A Player has one Pair in play until the GM lets them add another.
 
 ## Enter Room

@@ -1,8 +1,10 @@
 // The GM Journal inside Foundry: markdown pages in the journal folder "GM Journal", kept in step
 // with the repo's `campaign/` folder. The GM picks that folder on their own computer; no file is
-// served to anyone. Journals are hidden from Players.
+// served to anyone. Journals start hidden from Players. Those of `campaign/rooms/`, in the folder
+// "Rooms" and its Level folders, are what Players read about a place, once the GM shares them.
 
-import { dirFor, entryFor, plan, titleOf, tidy, wanted } from './journal-logic.mjs'
+import { MISSIONS, spotOf } from './hotspot-logic.mjs'
+import { HOTSPOTS, LEVELS, atLevel, dirFor, entryFor, hotspotsPage, plan, roomPath, slug, titleOf, tidy, wanted } from './journal-logic.mjs'
 
 const ID = 'underfoot'
 const FOLDER = 'GM Journal'
@@ -30,41 +32,120 @@ export async function writeFile(folder, path, text) {
   await stream.close()
 }
 
+async function removeFile(folder, path) {
+  const parts = path.split('/')
+  const name = parts.pop()
+  for (const part of parts) folder = await folder.getDirectoryHandle(part)
+  await folder.removeEntry(name)
+}
+
 // ---- The journals
 
 const toHtml = markdown => new showdown.Converter(CONST.SHOWDOWN_OPTIONS).makeHtml(markdown)
+// Showdown puts an empty comment after each list when turning HTML back into markdown.
+const fromHtml = html => new showdown.Converter(CONST.SHOWDOWN_OPTIONS).makeMarkdown(html).replace(/\n*<!-- -->\n*/g, '\n\n')
 const markdownOf = page => page.text?.format === MARKDOWN && page.text.markdown
   ? page.text.markdown
-  : new showdown.Converter(CONST.SHOWDOWN_OPTIONS).makeMarkdown(page.text?.content ?? '')
+  : fromHtml(page.text?.content ?? '')
 
 const textData = text => ({ format: MARKDOWN, markdown: text, content: toHtml(text) })
 const flags = (path, base) => ({ [ID]: { path, base } })
 
-async function rootFolder() {
-  return game.folders.find(f => f.type === 'JournalEntry' && f.getFlag(ID, 'gmJournal'))
-    ?? Folder.implementation.create({ name: FOLDER, type: 'JournalEntry', flags: { [ID]: { gmJournal: true } } })
+const findFolder = mark => game.folders.find(f => f.type === 'JournalEntry' && f.getFlag(ID, mark))
+const ensureFolder = async (mark, name) => findFolder(mark)
+  ?? Folder.implementation.create({ name, type: 'JournalEntry', flags: { [ID]: { [mark]: true } } })
+
+const levelOf = entry => entry.folder?.getFlag(ID, 'level') ?? ''
+const inRooms = entry => Boolean(entry.folder?.getFlag(ID, 'rooms') || levelOf(entry))
+const levelFolder = level => game.folders.find(f => f.type === 'JournalEntry' && f.getFlag(ID, 'level') === level)
+
+// The folder "Rooms", with one inside it for each Level.
+async function ensureRooms() {
+  const rooms = await ensureFolder('rooms', 'Rooms')
+  for (const level of LEVELS) {
+    if (levelFolder(level)) continue
+    const name = level[0].toUpperCase() + level.slice(1)
+    await Folder.implementation.create({ name, type: 'JournalEntry', folder: rooms.id, flags: { [ID]: { level } } })
+  }
+  return rooms
 }
 
-const dirOf = entry => entry.getFlag(ID, 'dir') ?? dirFor(entry.name)
+const dirOf = entry => entry.getFlag(ID, 'dir') ?? (inRooms(entry) ? `rooms/${slug(entry.name)}` : dirFor(entry.name))
 
-function readPages(folder) {
-  return game.journal.filter(entry => entry.folder?.id === folder.id).flatMap(entry =>
+const inJournals = entry => Boolean(entry.folder?.getFlag(ID, 'gmJournal')) || inRooms(entry)
+const entryOfDir = dir => game.journal.find(e => inJournals(e) && dirOf(e) === dir)
+
+function readPages() {
+  return game.journal.filter(inJournals).flatMap(entry =>
     entry.pages.contents.filter(page => page.type === 'text').map(page => ({
-      id: page.id, doc: page, dir: dirOf(entry), name: page.name,
+      id: page.id, doc: page, entry, dir: dirOf(entry), name: page.name,
       path: page.getFlag(ID, 'path') ?? null, base: page.getFlag(ID, 'base'), text: markdownOf(page),
     })))
 }
 
-async function addPage(folder, path, text) {
-  const { dir, name } = entryFor(path)
-  let entry = game.journal.find(e => e.folder?.id === folder.id && dirOf(e) === dir)
-  entry ??= await JournalEntry.implementation.create({
-    name, folder: folder.id, ownership: { default: 0 }, flags: { [ID]: { dir } },
-  })
+async function addPage(path, text) {
+  const { dir, name, level } = entryFor(path)
+  const room = dir.startsWith('rooms/')
+  let entry = entryOfDir(dir)
+  if (!entry) {
+    const rooms = room && await ensureRooms()
+    const folder = room ? (level ? levelFolder(level) : rooms) : await ensureFolder('gmJournal', FOLDER)
+    entry = await JournalEntry.implementation.create({
+      // A room's journal takes the title in its file, spelt as the hotspot is.
+      name: room ? titleOf(path, text) : name, folder: folder.id, ownership: { default: 0 }, flags: { [ID]: { dir } },
+    })
+  }
   await entry.createEmbeddedDocuments('JournalEntryPage', [{
     name: titleOf(path, text), type: 'text', text: textData(text), flags: flags(path, text),
   }])
 }
+
+// What a hotspot's link is called.
+function opens(link) {
+  if (!link) return 'nothing'
+  if (link === MISSIONS) return 'Missions'
+  const target = fromUuidSync(link)
+  if (!target) return '(gone)'
+  const parent = target.documentName === 'JournalEntryPage' ? `${target.parent.name} › ` : ''
+  return `${target.documentName}: ${parent}${target.name}`
+}
+
+const hotspotScenes = () => game.scenes.contents.map(scene => ({
+  name: scene.name,
+  spots: scene.drawings.contents.map(spotOf).filter(Boolean).map(spot => ({ ...spot, opens: opens(spot.link) })),
+}))
+
+// A room's file and journal agree on its Level. A journal in a Level folder moves the file there;
+// otherwise the file's folder moves the journal. A file moved by hand is followed.
+async function placeRooms(disk, files) {
+  for (const page of readPages().filter(p => p.path?.startsWith('rooms/'))) {
+    const { flat } = roomPath(page.path)
+    let path = files[page.path] !== undefined ? page.path
+      : Object.keys(files).find(file => roomPath(file).flat === flat) ?? page.path
+    const level = levelOf(page.entry)
+    if (level && files[path] !== undefined && roomPath(path).level !== level) {
+      const to = atLevel(flat, level)
+      if (files[to] === undefined) {
+        // Written before the old one goes, so nothing is lost.
+        await writeFile(disk, to, tidy(files[path]))
+        await removeFile(disk, path)
+        files[to] = files[path]
+        delete files[path]
+        path = to
+      }
+    } else if (!level && roomPath(path).level && page.entry.folder.getFlag(ID, 'rooms')) {
+      await page.entry.update({ folder: levelFolder(roomPath(path).level).id })
+    }
+    if (path !== page.path) await page.doc.update({ flags: flags(path, page.base) })
+  }
+}
+
+// Named hotspots with nothing linked, or a link that is gone: each gets the journal of its room.
+const unlinked = () => (game.scenes?.contents ?? []).flatMap(scene => scene.drawings.contents).filter(drawing => {
+  const spot = spotOf(drawing)
+  return spot?.name && spot.link !== MISSIONS && (!spot.link || !fromUuidSync(spot.link))
+})
+const roomDir = drawing => `rooms/${slug(spotOf(drawing).name)}`
 
 // Brings both sides into step, and says what moved.
 export async function sync(disk) {
@@ -72,12 +153,24 @@ export async function sync(disk) {
   if (!tidy(files['README.md']).startsWith('# GM Journal')) {
     throw new Error('that is not the campaign folder (its README.md starts "# GM Journal")')
   }
-  const folder = await rootFolder()
+  await ensureFolder('gmJournal', FOLDER)
   const done = { toFoundry: 0, toFiles: 0, conflicts: [] }
-  for (const step of plan(files, readPages(folder))) {
+  // A new room starts as a file with its title; the pass below makes its journal.
+  const waiting = unlinked()
+  for (const drawing of waiting) {
+    const path = `${roomDir(drawing)}.md`
+    if (Object.keys(files).some(file => roomPath(file).flat === path) || entryOfDir(roomDir(drawing))) continue
+    files[path] = `# ${spotOf(drawing).name}`
+    await writeFile(disk, path, files[path])
+  }
+  if (Object.keys(files).some(file => file.startsWith('rooms/'))) {
+    await ensureRooms()
+    await placeRooms(disk, files)
+  }
+  for (const step of plan(files, readPages())) {
     const { type, page, path, text } = step
     if (type === 'newPage') {
-      await addPage(folder, path, text)
+      await addPage(path, text)
       done.toFoundry++
     } else if (type === 'toPage') {
       await page.doc.update({ name: titleOf(path, text), text: textData(text), flags: flags(path, text) })
@@ -92,11 +185,17 @@ export async function sync(disk) {
     } else {
       // The Foundry text is saved first, so nothing is lost if a later step fails.
       await writeFile(disk, step.copy, step.kept)
-      await addPage(folder, step.copy, step.kept)
+      await addPage(step.copy, step.kept)
       await page.doc.update({ name: titleOf(path, text), text: textData(text), flags: flags(path, text) })
       done.conflicts.push(step.copy)
     }
   }
+  // Linking here shares nothing with Players.
+  for (const drawing of waiting) {
+    const entry = entryOfDir(roomDir(drawing))
+    if (entry) await drawing.update({ [`flags.${ID}.hotspot.link`]: entry.uuid })
+  }
+  if (game.scenes) await writeFile(disk, HOTSPOTS, hotspotsPage(hotspotScenes()))
   return done
 }
 

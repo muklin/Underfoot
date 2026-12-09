@@ -11,10 +11,12 @@ Also in Foundry: **Journal** tab, **Sync GM Journal**, brings both into step.
 | `log/` | what happened, one file per session |
 | `people/` | made-up characters worth recalling |
 | `places/` | Villages, towns, places |
+| `rooms/` | one per hotspot, in `upstairs/`, `ground/`, `basement/`, `garden/`. **Players read these** once you share them; no secrets here |
 | `items/` | made-up items that travel |
 | `missions/` | Pitches, Missions and their Encounters |
 | `scenes/` | one folder per Scene: notes, map pictures, Encounters |
 | `party.md` | character level, members, what they carry between sessions |
+| `hotspots.md` | the hotspots in Foundry; written by the sync, don't edit |
 
 Link entries to each other by path, so a return visit finds everyone.
 

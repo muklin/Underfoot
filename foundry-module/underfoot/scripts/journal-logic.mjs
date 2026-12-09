@@ -9,12 +9,48 @@ export const slug = name => String(name ?? '').normalize('NFD').replace(/\p{M}/g
 
 const words = part => part.split('-').map(w => w ? w[0].toUpperCase() + w.slice(1) : w).join(' ')
 
-// Templates and hidden files stay out of Foundry.
-export const wanted = path => path.endsWith('.md') && !path.split('/').some(part => /^[_.]/.test(part))
+// The list of hotspots, written from Foundry and never read back.
+export const HOTSPOTS = 'hotspots.md'
 
-// The journal a file belongs in: one per top folder, one per Scene.
-export function entryFor(path) {
+// Templates, hidden files and the hotspot list stay out of Foundry.
+export const wanted = path => path.endsWith('.md') && path !== HOTSPOTS && !path.split('/').some(part => /^[_.]/.test(part))
+
+const cell = text => String(text).replace(/\|/g, '\\|')
+
+// `scenes`: [{ name, spots: [{ name, revealed, opens }] }].
+export function hotspotsPage(scenes) {
+  const tables = scenes.filter(scene => scene.spots.length).map(scene => `## ${scene.name}
+
+| Hotspot | Players see it | Click opens |
+|---|---|---|
+${[...scene.spots].sort((a, b) => a.name.localeCompare(b.name))
+    .map(s => `| ${cell(s.name || '(no name)')} | ${s.revealed ? 'yes' : 'no'} | ${cell(s.opens)} |`).join('\n')}`)
+  return `# Hotspots
+
+*Written by Sync GM Journal from Foundry. Changes made here are lost.*
+
+${tables.join('\n\n') || 'None yet.'}`
+}
+
+// The folders of `rooms/`, one per Level of the House. Upstairs is the upper Level.
+export const LEVELS = ['upstairs', 'ground', 'basement', 'garden']
+
+// `rooms/ground/kitchen.md` and `rooms/kitchen.md` are the same room: its Level, and its path without.
+export function roomPath(path) {
   const parts = path.split('/')
+  const level = parts[0] === 'rooms' && parts.length > 2 && LEVELS.includes(parts[1]) ? parts.splice(1, 1)[0] : ''
+  return { level, flat: parts.join('/') }
+}
+export const atLevel = (flat, level) => level ? flat.replace(/^rooms\//, `rooms/${level}/`) : flat
+
+// The journal a file belongs in: one per top folder, one per Scene, one per room.
+export function entryFor(path) {
+  const { level, flat } = roomPath(path)
+  const parts = flat.split('/')
+  if (parts[0] === 'rooms' && parts.length > 1) {
+    const stem = parts[1].replace(/\.md$/, '')
+    return { dir: `rooms/${stem}`, name: words(stem), level }
+  }
   if (parts.length === 1) return { dir: '', name: 'Party and index' }
   if (parts[0] === 'scenes' && parts.length > 2) return { dir: `scenes/${parts[1]}`, name: `Scene: ${words(parts[1])}` }
   return { dir: parts[0], name: words(parts[0]) }

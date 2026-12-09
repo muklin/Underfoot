@@ -17,6 +17,11 @@ export const removePitch = (book, id) => ({ ...book, pitches: book.pitches.filte
 
 export const voting = vote => vote?.status === 'voting'
 
+// One line of a list: the words on the left, the buttons on the right. Both are HTML.
+export const row = (words, buttons = '') => `<li style="display:flex;gap:.75em;align-items:center;margin-bottom:.4em">
+  <span style="flex:1">${words}</span><span style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.25em">${buttons}</span></li>`
+export const list = rows => `<ul style="list-style:none;padding:0">${rows.join('')}</ul>`
+
 // The vote holds copies, so editing the list does not change what Players are reading.
 export function startVote(book, vote, ids, open) {
   if (voting(vote)) throw new Error('a vote is already running')
@@ -25,6 +30,17 @@ export function startVote(book, vote, ids, open) {
   return {
     book: { ...book, next: book.next + 1 },
     vote: { id: `v${book.next}`, status: 'voting', open: Boolean(open), options },
+  }
+}
+
+// A Yes/No question to the Players. Nothing in the list of Pitches changes.
+export function askVote(book, vote, question, open) {
+  if (voting(vote)) throw new Error('a vote is already running')
+  const asked = String(question ?? '').trim()
+  if (!asked) throw new Error('type a question')
+  return {
+    book: { ...book, next: book.next + 1 },
+    vote: { id: `v${book.next}`, status: 'voting', open: Boolean(open), question: asked, options: [{ id: 'yes', title: 'Yes' }, { id: 'no', title: 'No' }] },
   }
 }
 
@@ -55,7 +71,7 @@ export function closeVote(book, vote, picks, choice) {
   const winner = top.length === 1 ? top[0] : top.find(o => o.id === choice)
   if (!winner) return { tie: top }
   return {
-    book: { ...book, pitches: book.pitches.filter(p => p.id !== winner.id), chosen: [...book.chosen, winner] },
+    book: vote.question ? book : { ...book, pitches: book.pitches.filter(p => p.id !== winner.id), chosen: [...book.chosen, winner] },
     vote: { ...vote, status: 'done', winner: winner.id, counts: tally(vote, picks) },
   }
 }

@@ -1,81 +1,81 @@
 # Card effects
 
-*Draft, for review.* What each card does in the D&D 5.5e rules. A Boon is an item: **Price** is in Shells (the rules' gold). A Threat names the creatures that take part. Saving throw DC 13, trap damage 2d10 ("Dangerous") or 4d10 ("Deadly").
+*Draft, for review.* What each card does in the D&D 5.5e rules. A Boon's rules come from the dnd5e library (`docs/adr/0007-boons-from-the-library.md`); **Price** is in Shells (the rules' gold). A Threat names the creatures that take part. Saving throw DC 13, trap damage 2d10 ("Dangerous") or 4d10 ("Deadly").
 
-A **Keep** Boon is played out of a Player's hand to create its item and give it to a character. A **When** card goes off at the moment it names. Source: `tools/card-effects.mjs`; this file is written from it (`node tools/card-effects-doc.mjs`). The Boons are Foundry items (`node tools/foundry-boons.mjs`).
+A **Keep** Boon is played out of a Player's hand to create its item and give it to a character. A **When** card goes off at the moment it names. Source: `tools/card-effects.mjs`; this file is written from it (`node tools/card-effects-doc.mjs`). The items are made in Foundry: Underfoot cards, **Table** tab, **Make Boon items**. Rare Boons open at party level 5, very rare at 11.
 
-## Boons (items)
+## Boons
 
-| Card | Mark | Item | Price | Effect |
-|---|---|---|---|---|
-| Spirit's Button | Keep | consumable, common | 50 | Reaction, when you or a creature you can see within 30 feet fails a d20 Test: roll again and use the new roll. |
-| Torn Calendar Page | Keep | consumable, common | 50 | Action: read it. The DM tells you what the Household will do next, and when. You and up to 5 allies within 30 feet have Advantage on Initiative for the next Encounter and cannot be Surprised by the Household. |
-| Second Shadow | When | consumable, uncommon | 200 | Reaction, when a creature within 30 feet would drop to 0 Hit Points: it drops to 1 Hit Point instead (as Death Ward). |
-| Thimble Helm | Keep | equipment, uncommon | 300 | While worn: +1 bonus to Armor Class. Once per Long Rest, when a Critical Hit would hit you, it is a normal hit instead (no action). |
-| Moth-wing Cloak | Keep | equipment, uncommon | 300 | While worn: Advantage on Dexterity (Stealth) checks, and in Dim Light or Darkness you can Hide as a Bonus Action. It does nothing in Bright Light. |
-| Last Live Match | Keep | consumable, uncommon | 200 | Action: strike it. It burns for 1 minute, shedding Bright Light 30 feet. Creatures of Medium size or smaller that see it within 15 feet make a DC 13 Wisdom save or are Frightened of you for 1 minute (repeat the save at the end of each of their turns). |
-| Honey Drop | Keep | consumable, common | 50 | Action: eat it. Regain 2d4 + 2 Hit Points (as Potion of Healing). |
-| Soap Charm | Keep | equipment, uncommon | 250 | While carried: you can walk across the surface of any liquid as if it were solid ground (as Water Walk). |
-| Static Wool | Keep | consumable, uncommon | 200 | Action: touch a creature within 5 feet. It makes a DC 13 Constitution save or is Stunned until the end of your next turn. |
-| Pilot Ember | Keep | equipment, common | 100 | A blue flame no wind or water puts out. Sheds Bright Light 20 feet and Dim Light 20 feet more. You, and creatures within 5 feet, are not affected by extreme cold. |
-| Goose Down | When | consumable, common | 50 | Reaction, when a creature within 60 feet falls: up to 5 falling creatures descend 60 feet per round and take no falling damage (as Feather Fall). |
-| Clatter Veil | When | consumable, uncommon | 150 | Bonus Action, while the Household is making noise: for 1 hour you and up to 5 allies within 10 feet have Advantage on Dexterity (Stealth) checks and cannot be heard over the din. |
-| Pin Bell | When | equipment, uncommon | 300 | While carried: you and allies within 30 feet cannot be Surprised and have Advantage on Initiative against an ambush. |
-| Rusted Key | Keep | equipment, uncommon | 400 | Action, once per Long Rest: cast Knock. It also reveals one hidden door or passage within 30 feet. |
-| Dandelion Seed | Keep | consumable, uncommon | 150 | Action, outdoors: for 1 minute you have a Fly Speed of 30 feet and fall at 60 feet per round. You end each turn in moving air, and land safely when it ends. |
-| Thorn Spear | Keep | weapon, uncommon | 300 | Spear +1, thrown 20/60 feet. Against Beasts it deals 1d6 extra piercing damage, and a Beast it hits makes a DC 13 Wisdom save or is Frightened of you until the end of its next turn. |
-| Foil Mirror | When | consumable, uncommon | 200 | Reaction, when a creature makes a ranged attack roll against you or an ally within 5 feet: the roll has Disadvantage, and if it misses the attacker takes 2d6 radiant damage. |
-| Bay Leaf Ward | Keep | equipment, uncommon | 300 | While carried: insects and arachnids (flies, ants, wasps, moths, weevils, spiders, centipedes) make a DC 13 Wisdom save to come within 10 feet of you or attack you. On a success they ignore the ward for 24 hours. |
-| Lost Earring | Keep | loot, uncommon | 250 | A Gem worth 250 Shells once appraised (DC 15 Intelligence (Investigation) to appraise it truly). Offered to a Village's leaders, it gives Advantage on Charisma (Persuasion) checks with them. |
-| Music Box Pin | Keep | consumable, uncommon | 200 | Action: pluck it. Creatures of your choice within 20 feet, up to 5d8 Hit Points in all (lowest first), fall Unconscious for 1 minute (as Sleep). A sleeper that is already asleep stays asleep for 8 hours. |
-| Clockwork Knight | Keep | equipment, rare | 2000 | Action, once per Long Rest: wind it. A Clockwork Knight (Animated Armor statistics) fights beside you for 1 minute on your Initiative, then runs down. |
-| Bubble Pearl | When | consumable, common | 100 | Reaction, when a creature within 30 feet goes under water: it breathes water for 1 hour and can speak, inside a bubble of air (as Water Breathing). |
-| Stamp of Passage | Keep | equipment, uncommon | 250 | While carried: Advantage on Charisma checks to pass guards, toll keepers and gatekeepers. Once per Long Rest, when a guard bars the way, it makes a DC 13 Wisdom save or lets you and your party pass. |
-| Mother Thread | Keep | equipment, uncommon | 400 | A silk thread 60 feet long (as Rope of Climbing). Bonus Action: command it to knot, unknot, coil, or move 10 feet toward a point you can see. |
-| Odd Sock | Keep | equipment, uncommon | 300 | A pouch for up to 10 Tiny objects. While you carry it, what is inside cannot be found by sight, touch or magic (as Nondetection). |
-| Glass Bauble | Keep | equipment, rare | 3000 | Action, once per Long Rest: cast Clairvoyance (sight only) into any Room of the House you know. |
-| Coal Eye | Keep | equipment, uncommon | 300 | While held: you have Darkvision 120 feet, or 60 feet farther than you already have. |
-| Magnet Glove | Keep | equipment, uncommon | 300 | While worn: Climb Speed equal to your Speed on metal surfaces, Advantage on Strength (Athletics) checks to climb or grapple metal, and you cannot be disarmed of a metal object you hold. |
-| Quick Bean | Keep | consumable, common | 100 | Action: plant it. A living stalk grows 30 feet straight up in 1 round and can be climbed without a check. It withers after 1 hour. |
-| Acorn Horn | Keep | equipment, uncommon | 400 | Action, once per Long Rest: blow it. An Argentine Ant Column arrives within 1 minute and fights as your ally for 1 hour, on your Initiative. |
-| Appraiser's Loupe | Keep | equipment, common | 150 | While you look through it you learn the true worth of a Gem and whether it is genuine, with no check. Advantage on Intelligence (Investigation) checks on small objects. |
-| Split Seed Packet | Keep | loot, common | 3 | No magic. A twist of paper holding 300 Poppies (3 Shells), heavy for its size. |
-| Pocket Watch Map | Keep | loot, uncommon | 0 | A map to a dead watch. Opening the watch takes DC 13 Dexterity (Sleight of Hand) with tinker's tools and yields 2d6 gears of 24 Cogs each. A miss by 5 or more spoils 1d4 gears. |
-| Night Speck | Keep | loot, uncommon | 100 | A Gem worth 100 Shells appraised. It sheds Dim Light 10 feet with no flame. |
-| Ladybird Hoard | Keep | loot, rare | 50 | A dead winter cluster of ladybirds: 50 Shells of intact shell discs, as heavy as 5 pounds. |
-| Needle Blade | Keep | weapon, uncommon | 400 | Rapier +1 (1d8 piercing, Finesse, Vex mastery). |
-| Button Shield | Keep | equipment, uncommon | 400 | Shield +1 (+3 Armor Class while held). |
-| Wishbone | Keep | consumable, uncommon | 150 | Action: snap it with a willing creature; each rolls a d20 and the higher roll holds the longer half. That creature casts any 1st-level spell once, without components, using its own spellcasting ability (or DC 13). |
-| Birthday Candle | Keep | consumable, common | 100 | Action: light it and wish. For 1 hour up to 3 creatures within 30 feet gain Bless (add 1d4 to attack rolls and saving throws), with no Concentration. |
-| Sling Band | Keep | equipment, uncommon | 300 | Bonus Action, once per Short Rest: fling yourself, or a willing Medium or smaller creature within 5 feet, up to 60 feet in a straight line. It lands on its feet and takes no damage. |
-| Paperclip Hook | Keep | tool, common | 100 | A grappling hook that always finds a ledge within 50 feet. Used with a rope, you have Advantage on Strength (Athletics) checks to climb. |
-| Truth Marble | When | equipment, uncommon | 400 | While held: when a creature within 30 feet tells a deliberate lie it believes, the marble clouds. You know it lied, not what is true. Advantage on Wisdom (Insight) checks against lies. |
-| Compass Needle | Keep | equipment, uncommon | 250 | Action, once per Long Rest: learn the direction and distance to the nearest safe way out. Advantage on Wisdom (Survival) checks to find your way. |
-| Matchbox Refuge | Keep | equipment, rare | 2500 | Action, once per Long Rest: unfold it into a shelter for up to 9 creatures for 8 hours (as Leomund's Tiny Hut). Creatures larger than Small do not notice it. |
-| Foil Wings | When | consumable, common | 100 | Reaction, when you jump or fall: for 1 minute you glide, moving 30 feet sideways for each 10 feet you fall. You take no falling damage. |
-| Cap Drum | Keep | equipment, uncommon | 300 | Action, once per Long Rest: beat it. You and up to 5 allies within 30 feet who hear it gain 5 Temporary Hit Points and are immune to Frightened for 1 minute. |
-| Lemon Pip | When | consumable, common | 50 | Reaction, when you are Poisoned: chew it. The Poisoned condition ends, and you have Advantage on saving throws against poison for 1 hour. |
-| Tooth Charm | Keep | equipment, uncommon | 300 | While carried: Advantage on Dexterity (Stealth) checks to avoid being noticed by the Household (humans, not pets). |
-| Chalk Stub | Keep | consumable, rare | 1500 | Action: draw a door on a wall, floor or ceiling up to 10 feet thick. A passage 5 feet wide and 8 feet tall opens for 1 hour (as Passwall). |
-| Fridge Magnet | Keep | equipment, uncommon | 400 | Action, once per Short Rest: a creature within 30 feet holding a metal weapon makes a DC 13 Strength save or the weapon flies from its grip to land at your feet. |
-| Sticking Plaster | Keep | consumable, uncommon | 200 | Action: wrap a wound. The creature regains 4d4 + 4 Hit Points (as Potion of Greater Healing). |
-| Snow Globe | Keep | consumable, rare | 1200 | Action: shake it. A 20-foot-radius blizzard fills the area for 1 minute: heavily obscured, difficult terrain, and each creature making a DC 13 Dexterity save or falling Prone (as Sleet Storm). |
-| Hairspring | Keep | consumable, rare | 1500 | Bonus Action: wind it tight. You are Hasted for 1 minute, with no Concentration and no lethargy afterwards. |
-| Lavender Sachet | Keep | equipment, uncommon | 250 | While carried: Tiny Beasts (moths, mites, fleas, bed bugs) cannot willingly come within 10 feet. Advantage on saving throws against disease. |
-| Cracker Whistle | Keep | equipment, common | 100 | Action, once per Short Rest: blow it. Allies within 300 feet hear it, and each can use its Reaction to move up to its Speed toward you. |
-| Salt Line | Keep | consumable, common | 50 | Action: pour a line 30 feet long. Slugs, snails and Oozes cannot cross it until it is washed away or 8 hours pass. |
-| Glow Splinter | Keep | consumable, common | 25 | Bonus Action: snap it. It sheds cold green Bright Light 30 feet and Dim Light 30 feet more for 8 hours, with no heat. |
-| Dewdrop Lens | Keep | equipment, common | 100 | While you look through it you see clearly up to 1 mile, and have Advantage on Wisdom (Perception) checks that rely on sight. |
-| Robin Feather | When | consumable, uncommon | 150 | Reaction, when a bird attacks you: it makes a DC 13 Wisdom save or ends its attack and flies off, and does not attack you for 24 hours (as Animal Friendship). |
-| Old Photograph | Keep | equipment, uncommon | 250 | Action, once per Long Rest: show it to an elder. The elder tells you one true old secret about the picture (the DM chooses it), and you have Advantage on Charisma checks against that elder for 1 hour. |
-| Warm Pebble | When | equipment, common | 75 | While held: you and creatures within 5 feet are not affected by extreme cold. Reaction, once per Long Rest: a freezing creature within 5 feet gains Resistance to cold damage for 1 hour. |
-| Ringing Phone | When | consumable, uncommon | 200 | Reaction, when a Household member is about to notice you: it makes a DC 13 Wisdom save or turns away for 1 minute and does not notice you. |
-| Power Cut | Keep | consumable, rare | 1200 | Action: every electric lamp and screen in the House goes dark for 1 hour. Humans have Disadvantage on Wisdom (Perception) checks; Folk with their own light or Darkvision are not affected. |
-| Ant Debt | When | consumable, uncommon | 150 | Reaction, when ants arrive: each ant creature makes a DC 13 Wisdom save or turns aside, and does not attack you or your allies for 1 hour (as Animal Friendship). |
-| Cork Float | When | consumable, common | 75 | Reaction, when water rises: the cork swells into a raft for 6 Medium creatures with a Swim Speed of 20 feet, for 8 hours. Those aboard cannot be swept away. |
-| Honest Scales | When | equipment, common | 100 | When you are paid you know at once whether any coin or Gem is false. Advantage on Investigation checks to spot forgeries. |
-| Sea Glass | Keep | loot, uncommon | 50 | A Gem worth 50 Shells. Appraisers argue: a DC 15 Charisma (Persuasion) check when selling gets 100 Shells, and a failed check by 5 or more gets 25. |
-| Master Gear | Keep | loot, rare | 24 | A whole gear of 240 teeth: 240 Cogs (24 Shells). It cannot be broken or damaged. Every Village wants to borrow it. |
+| Card | Mark | The thing | Rarity | Price | Rules |
+|---|---|---|---|---|---|
+| Spirit's Button | Keep | a thread-button, 5 mm across | common | 50 | 6 uses: Guidance, free action |
+| Torn Calendar Page | Keep | a scrap of calendar | uncommon | 200 | One use: Augury |
+| Second Shadow | When | a sliver of shadow | rare | 2000 | One use: Death Ward |
+| Thimble Helm | Keep | a helm and collar cut from a snap-fastener cap | uncommon | 400 | Adamantine Chain Shirt |
+| Moth-wing Cloak | Keep | a moth wing | uncommon | 400 | Cloak of Elvenkind |
+| Last Live Match | Keep | one match head | uncommon | 200 | One use: Fear |
+| Honey Drop | Keep | a drop of set honey | common | 50 | Potion of Healing |
+| Soap Charm | Keep | a sliver of soap on a loop | uncommon | 400 | Ring of Water Walking |
+| Static Wool | Keep | a tuft of wool | common | 50 | 3 uses: Shocking Grasp |
+| Pilot Ember | Keep | a blue ember in a bead | common | 50 | A flame no wind or water puts out. Bright light 20 feet, dim light 20 feet more. |
+| Goose Down | When | one barb of goose down | common | 50 | One use: Feather Fall |
+| Clatter Veil | When | a gauze veil | uncommon | 200 | One use: Pass without Trace |
+| Pin Bell | When | a bell the size of a pinhead | common | 50 | One use: Alarm |
+| Rusted Key | Keep | a snapped key tooth that rings when struck | rare | 4000 | Chime of Opening |
+| Dandelion Seed | Keep | a dandelion seed | uncommon | 200 | One use: Fly |
+| Thorn Spear | Keep | a rose thorn on a shaft | uncommon | 400 | Spear +1 |
+| Foil Mirror | When | a scrap of bright foil | common | 50 | One use: Shield |
+| Bay Leaf Ward | Keep | a crumb of bay leaf | common | 50 | 3 uses: Sanctuary |
+| Lost Earring | Keep | the stone from an earring stud | uncommon | 250 | A Gem worth 250 Shells once appraised (DC 15 Intelligence (Investigation) to appraise it truly). |
+| Music Box Pin | Keep | a pin from a music box drum | common | 50 | 3 uses: Sleep, not twice in one round |
+| Clockwork Knight | Keep | the winding key of a clockwork knight | uncommon | 200 | One use: summons Animated Armor, 1 minute |
+| Bubble Pearl | When | a bead of trapped air | uncommon | 200 | Potion of Water Breathing |
+| Stamp of Passage | Keep | a torn perforation from a stamp | common | 50 | One use: Charm Person |
+| Mother Thread | Keep | a silk thread | uncommon | 400 | Rope of Climbing |
+| Odd Sock | Keep | a pouch knotted from sock thread | uncommon | 200 | One use: Nondetection |
+| Glass Bauble | Keep | a glass seed bead | uncommon | 200 | One use: Clairvoyance |
+| Coal Eye | Keep | two black beads in a wire frame | uncommon | 400 | Goggles of Night |
+| Magnet Glove | Keep | gloves and soles set with magnet filings | uncommon | 400 | Slippers of Spider Climbing |
+| Quick Bean | Keep | a cress seed | common | 50 | One use. Plant it: a living stalk grows 30 feet straight up in 1 round and can be climbed. It withers after 1 hour. |
+| Acorn Horn | Keep | a hollow seed husk, blown as a horn | uncommon | 200 | One use: summons Argentine Ant Column, 1 minute |
+| Appraiser's Loupe | Keep | a chip of lens | uncommon | 400 | Eyes of Minute Seeing |
+| Split Seed Packet | Keep |  | common | 3 | No magic. A twist of paper holding 300 Poppies (3 Shells), heavy for its size. |
+| Pocket Watch Map | Keep |  | uncommon | 0 | A map to a dead watch. Opening the watch takes DC 13 Dexterity (Sleight of Hand) with tinker's tools and yields 2d6 gears of 24 Cogs each. A miss by 5 or more spoils 1d4 gears. |
+| Night Speck | Keep |  | uncommon | 100 | A Gem worth 100 Shells appraised. It sheds Dim Light 10 feet with no flame. |
+| Ladybird Hoard | Keep | a sack of shell pieces | rare | 50 | A dead winter cluster of ladybirds: 50 Shells of intact shell discs, as heavy as 5 pounds. |
+| Needle Blade | Keep | a broken needle point with a bound grip | uncommon | 400 | Rapier +1 |
+| Button Shield | Keep | a doll's-clothes button, 6 mm across | uncommon | 400 | Shield +1 |
+| Wishbone | Keep | a tiny fish bone | common | 50 | Spell Scroll, 1st Level |
+| Birthday Candle | Keep | a crumb of wax and wick | common | 50 | One use: Bless |
+| Sling Band | Keep | a snip of hair elastic | common | 50 | One use: Jump |
+| Paperclip Hook | Keep | a bent staple | common | 2 | Grappling Hook |
+| Truth Marble | When | a glass seed bead | uncommon | 200 | One use: Zone of Truth |
+| Compass Needle | Keep | a magnetised filing on a thread | common | 50 | It swings toward the nearest safe way out. |
+| Matchbox Refuge | Keep | a folded sweet wrapper | uncommon | 200 | One use: Tiny Hut |
+| Foil Wings | When | wings of crinkled foil | common | 50 | One use: Feather Fall |
+| Cap Drum | Keep | a drum made from a sequin | common | 50 | One use: Heroism |
+| Lemon Pip | When | a shaving of lemon peel | common | 50 | Antitoxin |
+| Tooth Charm | Keep | a chip of milk tooth | uncommon | 200 | One use: Invisibility |
+| Chalk Stub | Keep | a crumb of chalk | rare | 2000 | One use: Passwall |
+| Fridge Magnet | Keep | a magnet bead, 3 mm across | uncommon | 200 | One use: Heat Metal |
+| Sticking Plaster | Keep | a corner of a sticking plaster | uncommon | 200 | Potion of Healing (Greater) |
+| Snow Globe | Keep | a vial of snow-globe flakes | uncommon | 200 | One use: Sleet Storm |
+| Hairspring | Keep | a watch hairspring | veryRare | 20000 | Potion of Speed |
+| Lavender Sachet | Keep | a single lavender bud | common | 50 | Moths and mites leave stored cloth alone. |
+| Cracker Whistle | Keep | a whistle cut from a grass stem | common | 50 | One blast is heard 300 feet away. |
+| Salt Line | Keep | a twist of salt | common | 50 | One use. Ordinary salt. Slugs and snails will not willingly cross a line of it. |
+| Glow Splinter | Keep | a splinter that glows when snapped | common | 50 | One use: Light |
+| Dewdrop Lens | Keep | a lens of set dew | uncommon | 400 | Eyes of the Eagle |
+| Robin Feather | When | one barb of a robin's feather | common | 50 | One use: Animal Friendship |
+| Old Photograph | Keep | a torn corner of a photograph | common | 50 | Show it to an elder and they tell what they remember of it. |
+| Warm Pebble | When | a grain of warm grit | common | 50 | It never goes cold. |
+| Ringing Phone | When |  | uncommon | 0 | No item. Reaction, when a Household member is about to notice you: it makes a DC 13 Wisdom save or turns away for 1 minute and does not notice you. |
+| Power Cut | Keep |  | rare | 0 | No item. Action: every electric lamp and screen in the House goes dark for 1 hour. Humans have Disadvantage on Wisdom (Perception) checks; Folk with their own light or Darkvision are not affected. |
+| Ant Debt | When |  | uncommon | 0 | No item. Reaction, when ants arrive: each ant creature makes a DC 13 Wisdom save or turns aside, and does not attack you or your allies for 1 hour (as Animal Friendship). |
+| Cork Float | When |  | common | 0 | No item. Reaction, when water rises: a cork bobs up, a raft for 6 Medium creatures with a Swim Speed of 20 feet, for 8 hours. |
+| Honest Scales | When | a balance made of two hairs | common | 50 | It tips at a false coin. |
+| Sea Glass | Keep |  | uncommon | 50 | A Gem worth 50 Shells. Appraisers argue: a DC 15 Charisma (Persuasion) check when selling gets 100 Shells, and a failed check by 5 or more gets 25. |
+| Master Gear | Keep | a small watch wheel, carried by two | rare | 24 | A whole gear of 240 teeth: 240 Cogs (24 Shells). It cannot be broken or damaged. Every Village wants to borrow it. |
 
 ## Threats
 

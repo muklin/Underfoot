@@ -4,6 +4,8 @@
 export const ID = 'underfoot'
 export const FLAG = 'hotspot'
 export const GOLD = '#ffcc55'
+// The link that opens the Missions of the place the hotspot names.
+export const MISSIONS = 'missions'
 
 export const spotOf = drawing => drawing.flags?.[ID]?.[FLAG] ?? null
 
@@ -39,8 +41,9 @@ export const marked = form => ({
 const NOTHING = 'Nothing to see here yet.'
 
 // Opens what a hotspot links to, with the rights of the User who clicked.
-export async function follow(spot, { user, resolve, warn }) {
+export async function follow(spot, { user, resolve, warn, board }) {
   if (!spot.link) return null
+  if (spot.link === MISSIONS) return await board(spot.name), null
   const target = await resolve(spot.link)
   if (!target) return warn(user.isGM ? `Hotspot "${spot.name}": its link is gone.` : NOTHING), null
   const may = level => user.isGM || target.testUserPermission(user, level)
