@@ -32,13 +32,18 @@ One GM-only window in Foundry, top to bottom:
 
 If this ends a Mission successfully, the party gains a character level (`adr/0006-levels-from-missions-not-xp.md`).
 
+## New Random Encounter
+
+*Built (`foundry-module/underfoot/README.md`).* From a place's Missions list, for a group passing through: three cards (a Threat, a Threat modifier and a Boon, `adr/0009-three-cards-a-threat-modifier.md`). The GM sees them and plays them now (with a chosen or random map), keeps them in their hand, or discards them. Playing adds the foes of the Threat and a line at the top of the Schedule. Double-click sets up the combat (not started); ending it opens the reward dialog (Boon, then XP or Guild Points, per question 8) and removes the map. It draws from all cards and leaves the Deck and Encounter stack alone, unlike the Encounter draw.
+
 ## Missions and the Schedule
 
 *Built (`foundry-module/underfoot/README.md`).*
 
 - The GM lists Missions at a Hotspot. A Player joins there.
 - Each Mission says how many Players it needs, one or more.
-- Its Encounters join the Schedule when the first Player joins, in that order. The GM may reorder at any time.
+- Its first Encounter joins the Schedule when the first Player joins. When that is played, the next joins at the end. Players see no further ahead. Confirmed Encounters (all Players in) sit above pending ones, newest at the bottom. The GM may reorder at any time.
+- The Schedule is painted on the Home scene, where a Player can join or leave; the GM reorders in its window.
 - Players who are not in an Encounter are invited to run its foes (`adr/0008-missions-are-joined.md`).
 
 ## Pitch vote

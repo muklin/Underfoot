@@ -2,7 +2,8 @@
 // marks it from the Drawing's right-click menu. It glows and shows its name on hover, and a click
 // opens a journal, a scene or a macro. Hidden means hidden on screen.
 
-import { openMissions } from './missions.mjs'
+import { missionsAt, openMissions, openMissionsBeside } from './missions.mjs'
+import { editPoints } from './points.mjs'
 import { FLAG, GOLD, ID, MISSIONS, areaOf, follow, marked, share, shows, shutToPlayers, spotOf } from './hotspot-logic.mjs'
 
 // Above tokens and drawings, below map pins.
@@ -91,6 +92,9 @@ async function build(drawing) {
   const elsewhere = event => event.nativeEvent && event.nativeEvent.target.id !== canvas.app.view.id
   body.on('pointerover', event => {
     if (elsewhere(event)) return
+    // The hover name counts the Missions here, as they stand now.
+    const count = missionsAt(spot.name)
+    label.text = count ? `${text} : ${count}` : text
     const { left, top, width: wide, height: high } = area
     const corners = [[left, top], [left + wide, top], [left, top + high], [left + wide, top + high]]
       .map(([x, y]) => node.toLocal({ x, y }, body))
@@ -107,6 +111,8 @@ async function build(drawing) {
     if (event.button !== 0 || elsewhere(event)) return
     Hooks.callAll('underfoot.hotspot', drawing, spot)
     follow(spot, { user: game.user, resolve: uuid => fromUuid(uuid), warn, board: openMissions })
+      // After the journal, so the list of Missions lies on top.
+      .then(() => spot.link !== MISSIONS && openMissionsBeside(spot.name))
       .catch(error => { console.error('underfoot | hotspot failed', error); warn(`Underfoot: ${error.message}`) })
   })
   return node
@@ -144,6 +150,12 @@ async function redraw() {
   canvas.interface.addChild(root)
   live()
 }
+
+// A hotspot's traced outline is for editing: with other tools the GM sees what Players see.
+function veil(placeable) {
+  if (placeable?.shape) placeable.shape.renderable = !spotOf(placeable.document) || canvas.drawings.active
+}
+const veilAll = () => canvas.drawings?.placeables.forEach(veil)
 
 // Revealing a hotspot shares its journal or page. A scene or macro the GM shares by hand.
 async function checkShared(spot) {
@@ -226,6 +238,7 @@ function addButtons(hud, element) {
   }
   button('fa-hand-pointer', 'Underfoot hotspot', edit)
   const spot = spotOf(drawing)
+  if (spot && drawing.shape.type === 'p') button('fa-draw-polygon', 'Edit points', async doc => editPoints(doc))
   if (spot) button(spot.revealed ? 'fa-lightbulb' : 'fa-moon', spot.revealed ? 'Hotspot revealed: hide it' : 'Reveal hotspot to Players', async doc => {
     await toggle(doc)
     hud.render()
@@ -238,6 +251,9 @@ if (typeof Hooks !== 'undefined') {
   for (const hook of ['createDrawing', 'updateDrawing', 'deleteDrawing']) {
     Hooks.on(hook, drawing => { if (drawing.parent === canvas.scene) redraw() })
   }
-  Hooks.on('activateCanvasLayer', () => live())
+  Hooks.on('activateCanvasLayer', () => { live(); veilAll() })
+  Hooks.on('drawDrawing', veil)
+  Hooks.on('refreshDrawing', veil)
+  Hooks.on('canvasReady', veilAll)
   Hooks.on('renderDrawingHUD', addButtons)
 }

@@ -1,7 +1,7 @@
 // The two windows: card manager and Pick a Pair.
 
 import { ID } from './store.mjs'
-import { PLACE_NAMES, can, cardTitle, escape, fold, placeOf, roomName, twinText, unlocked } from './table.mjs'
+import { PLACE_NAMES, can, cardTitle, escape, fold, isModifier, placeOf, roomName, twinText, unlocked } from './table.mjs'
 import { makeBoons, partyLevel, request, rightsOf, setup, table } from './module.mjs'
 
 const options = (entries, chosen = '') => entries
@@ -164,7 +164,7 @@ function define() {
         const twin = twinText(card) ? ` · ${twinText(card)}` : ''
         return `<li data-name="${escape(fold(cardTitle(card)))}" data-side="${card.side}" data-rooms="${fits.join(' ')}">
           <label><input type="checkbox" value="${escape(card.key)}">
-          <b>${escape(cardTitle(card))}</b> <em class="${card.side}">${card.side === 'boon' ? 'Boon' : 'Threat'}</em>
+          <b>${escape(cardTitle(card))}</b> <em class="${card.side}">${card.side === 'boon' ? 'Boon' : isModifier(card) ? 'Threat modifier' : 'Threat'}</em>
           <small>${escape(tags)}${escape(twin)}${escape(place)}</small><span>${escape(card.text)}</span></label></li>`
       })
       return `<div class="bar">
@@ -319,7 +319,7 @@ function define() {
       if (!mine.length) return '<p>Your hand is empty.</p>'
       const rows = mine.map(card => `<li>
         ${card.img ? `<img class="face" src="${escape(card.img)}" alt="" data-action="zoom" data-src="${escape(card.img)}" data-name="${escape(card.name)}">` : ''}
-        <div><b>${escape(card.name)}</b> <em class="${card.side}">${card.side === 'boon' ? 'Boon' : 'Threat'}</em>
+        <div><b>${escape(card.name)}</b> <em class="${card.side}">${card.side === 'boon' ? 'Boon' : isModifier(card) ? 'Threat modifier' : 'Threat'}</em>
           <small>${escape(twinText(card))}</small><span>${escape(card.text)}</span>
           ${card.side === 'boon' ? `<button type="button" data-action="play" data-key="${escape(card.key)}">Play</button>` : ''}</div></li>`)
       return `<ul class="cards hand">${rows.join('')}</ul>`

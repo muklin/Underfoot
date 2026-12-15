@@ -2,6 +2,8 @@
 // `base` is the text both sides held at the last sync, and says which side has changed since.
 // Nothing is ever deleted.
 
+import { FLOORS, floorName } from './hotspot-logic.mjs'
+
 export const tidy = text => String(text ?? '').replace(/\r\n?/g, '\n').replace(/\s+$/, '')
 
 export const slug = name => String(name ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -17,20 +19,28 @@ export const wanted = path => path.endsWith('.md') && path !== HOTSPOTS && !path
 
 const cell = text => String(text).replace(/\|/g, '\\|')
 
-// `scenes`: [{ name, spots: [{ name, revealed, opens }] }].
+// `scenes`: [{ name, spots: [{ name, revealed, opens, floor }] }]. Spots are grouped by floor.
 export function hotspotsPage(scenes) {
-  const tables = scenes.filter(scene => scene.spots.length).map(scene => `## ${scene.name}
-
-| Hotspot | Players see it | Click opens |
+  const table = spots => `| Hotspot | Players see it | Click opens |
 |---|---|---|
-${[...scene.spots].sort((a, b) => a.name.localeCompare(b.name))
-    .map(s => `| ${cell(s.name || '(no name)')} | ${s.revealed ? 'yes' : 'no'} | ${cell(s.opens)} |`).join('\n')}`)
+${[...spots].sort((a, b) => a.name.localeCompare(b.name))
+    .map(s => `| ${cell(s.name || '(no name)')} | ${s.revealed ? 'yes' : 'no'} | ${cell(s.opens)} |`).join('\n')}`
+  const sections = scenes.filter(scene => scene.spots.length).map(scene => {
+    const floors = [...FLOORS, ''].map(floor => [floor, scene.spots.filter(s => (s.floor ?? '') === floor)]).filter(([, spots]) => spots.length)
+    // A scene with no floors is one table.
+    const body = floors.length === 1 && !floors[0][0]
+      ? table(floors[0][1])
+      : floors.map(([floor, spots]) => `### ${floorName(floor)}\n\n${table(spots)}`).join('\n\n')
+    return `## ${scene.name}\n\n${body}`
+  })
   return `# Hotspots
 
 *Written by Sync GM Journal from Foundry. Changes made here are lost.*
 
-${tables.join('\n\n') || 'None yet.'}`
+${sections.join('\n\n') || 'None yet.'}`
 }
+
+const VILLAGES = 'villages'
 
 // The folders of `rooms/`, one per Level of the House. Upstairs is the upper Level.
 export const LEVELS = ['upstairs', 'ground', 'basement', 'garden']
@@ -53,6 +63,8 @@ export function entryFor(path) {
   }
   if (parts.length === 1) return { dir: '', name: 'Party and index' }
   if (parts[0] === 'scenes' && parts.length > 2) return { dir: `scenes/${parts[1]}`, name: `Scene: ${words(parts[1])}` }
+  // What a traveller sees in a Village: its own journal, kept under places/.
+  if (parts[0] === 'places' && parts[1] === VILLAGES && parts.length > 2) return { dir: VILLAGES, name: 'Villages' }
   return { dir: parts[0], name: words(parts[0]) }
 }
 
@@ -61,7 +73,7 @@ export const dirFor = name => /^scene:/i.test(name) ? `scenes/${slug(name.slice(
 
 // A free path for a page made in Foundry. In a Scene's journal it is an Encounter.
 export function pathFor(dir, name, taken) {
-  const folder = dir.startsWith('scenes/') ? `${dir}/encounters` : dir
+  const folder = dir.startsWith('scenes/') ? `${dir}/encounters` : dir === VILLAGES ? `places/${VILLAGES}` : dir
   const stem = (folder ? `${folder}/` : '') + slug(name)
   let path = `${stem}.md`
   for (let n = 2; taken.has(path); n++) path = `${stem}-${n}.md`
@@ -70,6 +82,48 @@ export function pathFor(dir, name, taken) {
 
 export const titleOf = (path, text) => tidy(text).match(/^#\s+(.+)$/m)?.[1].replace(/\*/g, '').trim()
   || words(path.split('/').pop().replace(/\.md$/, ''))
+
+// Where copies of the campaign's pictures go, below Foundry's Data folder.
+export const PICTURES = 'underfoot/pictures'
+
+const PICTURE = /(!\[[^\]]*\]\(\s*<?)([^)>\s]+)/g
+
+// The pictures a page shows by a path beside its file: not a web address, nor a Foundry path.
+const beside = link => !/^([a-z]+:|\/|underfoot\/)/i.test(link)
+export const pictures = text => [...String(text).matchAll(PICTURE)].map(match => match[2]).filter(beside)
+
+// Where such a link lands in the campaign folder, from the page's own file. Nothing if outside it.
+export function linked(page, link) {
+  const parts = page.split('/').slice(0, -1)
+  for (const part of decodeURIComponent(link).split('/')) {
+    if (part === '..') { if (!parts.length) return null; parts.pop() }
+    else if (part !== '.') parts.push(part)
+  }
+  return parts.join('/')
+}
+
+// The link from a page's file to a place in the campaign folder.
+export function linkTo(page, target) {
+  const here = page.split('/').slice(0, -1), there = target.split('/')
+  while (here.length && here[0] === there[0]) { here.shift(); there.shift() }
+  return encodeURI([...here.map(() => '..'), ...there].join('/'))
+}
+
+const relink = (text, change) => String(text).replace(PICTURE, (all, start, link) => start + (change(link) ?? link))
+
+// Foundry cannot see the repo: a page points at the copy, its file at the picture beside it.
+export const served = (text, page) => relink(text, link => {
+  const target = beside(link) && linked(page, link)
+  return target ? encodeURI(`${PICTURES}/${target}`) : null
+})
+export const unserved = (text, page) => relink(text, link =>
+  link.startsWith(`${PICTURES}/`) ? linkTo(page, decodeURIComponent(link.slice(PICTURES.length + 1))) : null)
+
+// A file moved elsewhere still finds its pictures.
+export const moved = (text, from, to) => relink(text, link => {
+  const target = beside(link) && linked(from, link)
+  return target ? linkTo(to, target) : null
+})
 
 // What to do, from the files ({ path: text }) and the pages ([{ id, path, dir, name, text, base }]).
 // toPage: file to page. toFile: page to file. newPage, newFile: the other side is missing.

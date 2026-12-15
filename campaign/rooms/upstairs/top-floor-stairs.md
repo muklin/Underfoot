@@ -1,5 +1,7 @@
 # Top Floor Stairs
 
+![1796796679255](image/top-floor-stairs/1796796679255.jpg)
+
 The last climb. The air is warmer, thinner and full of dust motes the size of your fist. Look over the edge once, to say you did, then don't.
 
 Climbers up here swear by a dented thimble worn as a hat. They do not swear by ledges: things stacked at this height like to come down all at once. When the wind roars from nowhere, hang on to something that is not another person.

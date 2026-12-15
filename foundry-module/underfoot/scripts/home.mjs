@@ -4,13 +4,13 @@
 
 export const ID = 'underfoot'
 
-// For now: art/House Floors/World map options/House map.jpg, copied to Foundry's Data folder.
-export const PICTURE = { src: 'Scenes/home/home.jpg', width: 1041, height: 1008 }
+// campaign/scenes/home/home.jpg, copied to Foundry's Data folder.
+export const PICTURE = { src: 'Scenes/home/home.jpg', width: 1344, height: 756 }
 
-// Pins sit near the top left, as fractions of the picture.
+// Pins sit near the bottom left, as fractions of the picture.
 const PAGES = [
-  { name: 'Status', x: 0.06, y: 0.08, text: '<p>How things stand, as far as the Players know. The GM keeps this page.</p>' },
-  { name: 'Missions', x: 0.06, y: 0.18, text: '<p>The missions the Players have found.</p>' },
+  { name: 'Status', x: 0.035, y: 0.84, text: '<p>How things stand, as far as the Players know. The GM keeps this page.</p>' },
+  { name: 'Missions', x: 0.035, y: 0.93, text: '<p>The missions the Players have found.</p>' },
 ]
 
 export const homeJournal = page => ({

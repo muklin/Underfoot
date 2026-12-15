@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { FLAG, GOLD, ID, areaOf, follow, marked, share, shows, shutToPlayers, spotOf } from '../foundry-module/underfoot/scripts/hotspot-logic.mjs'
+import { FLAG, GOLD, ID, areaOf, follow, marked, share, shows, shutToPlayers, spotOf, outlineOf, shapeFrom } from '../foundry-module/underfoot/scripts/hotspot-logic.mjs'
 import '../foundry-module/underfoot/scripts/hotspots.mjs'
 
 const gm = { id: 'gm', isGM: true }
@@ -112,4 +112,14 @@ test('the DM is told when Players cannot open a link', () => {
   assert.equal(shutToPlayers(doc('JournalEntry'), [gm, sam]), false)
   assert.equal(shutToPlayers(doc('JournalEntry', { may: false }), [gm]), false)
   assert.equal(shutToPlayers(doc('Scene', { may: false, active: true }), [sam]), false)
+})
+
+test('corners come off a drawing and go back where they were', () => {
+  const drawing = { x: 100, y: 50, rotation: 0, shape: { type: 'p', width: 40, height: 20, points: [0, 0, 40, 0, 40, 20, 0, 0] } }
+  assert.deepEqual(outlineOf(drawing), [[100, 50], [140, 50], [140, 70]])
+  assert.deepEqual(shapeFrom(outlineOf(drawing)), { x: 100, y: 50, rotation: 0, shape: drawing.shape })
+  // A turned drawing keeps its outline on the scene.
+  const turned = outlineOf({ ...drawing, rotation: 180 })
+  assert.deepEqual(turned.map(c => c.map(Math.round)), [[140, 70], [100, 70], [100, 50]])
+  assert.deepEqual(outlineOf(shapeFrom(turned)).map(c => c.map(Math.round)), turned.map(c => c.map(Math.round)))
 })

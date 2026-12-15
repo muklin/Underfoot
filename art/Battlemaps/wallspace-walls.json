@@ -1,0 +1,737 @@
+{
+ "image": "Wallspace.png",
+ "size": [
+  1920,
+  1080
+ ],
+ "note": "Pixels of the picture. Solid: blocks movement and sight. blocks-move: blocks movement only. Traced by eye.",
+ "rects": [
+  {
+   "name": "Stud, left bay",
+   "kind": "solid",
+   "rect": [
+    580,
+    265,
+    638,
+    632
+   ]
+  },
+  {
+   "name": "Stud, middle (full height)",
+   "kind": "solid",
+   "rect": [
+    1075,
+    265,
+    1135,
+    1080
+   ]
+  },
+  {
+   "name": "Stud, right bay",
+   "kind": "solid",
+   "rect": [
+    1550,
+    265,
+    1605,
+    668
+   ]
+  },
+  {
+   "name": "Stud, lower left",
+   "kind": "solid",
+   "rect": [
+    640,
+    668,
+    700,
+    1080
+   ]
+  },
+  {
+   "name": "Plate, left",
+   "kind": "solid",
+   "rect": [
+    0,
+    668,
+    640,
+    735
+   ]
+  },
+  {
+   "name": "Plate, right",
+   "kind": "solid",
+   "rect": [
+    1135,
+    668,
+    1920,
+    735
+   ]
+  },
+  {
+   "name": "Conduit, left",
+   "kind": "blocks-move",
+   "rect": [
+    1015,
+    265,
+    1060,
+    660
+   ]
+  },
+  {
+   "name": "Conduit, right",
+   "kind": "blocks-move",
+   "rect": [
+    1210,
+    280,
+    1250,
+    645
+   ]
+  }
+ ],
+ "lines": [
+  {
+   "name": "Top plate underside",
+   "kind": "solid",
+   "line": [
+    0,
+    262,
+    1920,
+    262
+   ]
+  }
+ ],
+ "bands": [
+  [
+   0,
+   20
+  ],
+  [
+   20,
+   30
+  ],
+  [
+   30,
+   40
+  ],
+  [
+   40,
+   50
+  ]
+ ],
+ "bandNote": "Heights in feet, from the GM's marked map: 1 = 0 ft (floor), 2 = 20 ft (conduit tops), 3 = 30 ft (braces), 4 = 40 ft (studs, plates, top beam). Level 1 spans 0 to 20.",
+ "surfaces": [
+  {
+   "level": 0,
+   "shapes": [
+    {
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ]
+    }
+   ]
+  },
+  {
+   "level": 1,
+   "shapes": [
+    {
+     "rect": [
+      1015,
+      265,
+      1060,
+      660
+     ]
+    },
+    {
+     "rect": [
+      1210,
+      280,
+      1250,
+      645
+     ]
+    }
+   ]
+  },
+  {
+   "level": 2,
+   "shapes": [
+    {
+     "polygon": [
+      [
+       345,
+       190
+      ],
+      [
+       440,
+       190
+      ],
+      [
+       498,
+       258
+      ],
+      [
+       338,
+       258
+      ]
+     ]
+    },
+    {
+     "polygon": [
+      [
+       1370,
+       190
+      ],
+      [
+       1485,
+       190
+      ],
+      [
+       1520,
+       255
+      ],
+      [
+       1345,
+       255
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "shapes": [
+    {
+     "rect": [
+      580,
+      265,
+      638,
+      632
+     ]
+    },
+    {
+     "rect": [
+      1075,
+      265,
+      1135,
+      1080
+     ]
+    },
+    {
+     "rect": [
+      1550,
+      265,
+      1605,
+      668
+     ]
+    },
+    {
+     "rect": [
+      640,
+      668,
+      700,
+      1080
+     ]
+    },
+    {
+     "rect": [
+      0,
+      668,
+      640,
+      735
+     ]
+    },
+    {
+     "rect": [
+      1135,
+      668,
+      1920,
+      735
+     ]
+    },
+    {
+     "rect": [
+      0,
+      185,
+      1920,
+      262
+     ]
+    },
+    {
+     "polygon": [
+      [
+       345,
+       190
+      ],
+      [
+       440,
+       190
+      ],
+      [
+       498,
+       258
+      ],
+      [
+       338,
+       258
+      ]
+     ],
+     "hole": true
+    },
+    {
+     "polygon": [
+      [
+       1370,
+       190
+      ],
+      [
+       1485,
+       190
+      ],
+      [
+       1520,
+       255
+      ],
+      [
+       1345,
+       255
+      ]
+     ],
+     "hole": true
+    }
+   ]
+  }
+ ],
+ "ladders": [
+  {
+   "name": "Ladder: left bay to the stud top",
+   "levels": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "rect": [
+    497,
+    432,
+    600,
+    490
+   ]
+  },
+  {
+   "name": "Ladder: over the conduit to the middle stud",
+   "levels": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "rect": [
+    952,
+    402,
+    1082,
+    447
+   ]
+  },
+  {
+   "name": "Ladder: brace to the right stud",
+   "levels": [
+    2,
+    3
+   ],
+   "polygon": [
+    [
+     1398,
+     262
+    ],
+    [
+     1440,
+     226
+    ],
+    [
+     1632,
+     368
+    ],
+    [
+     1592,
+     406
+    ]
+   ]
+  },
+  {
+   "name": "Ladder: lower bay to the cable walkway",
+   "levels": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "rect": [
+    985,
+    592,
+    1040,
+    815
+   ]
+  }
+ ],
+ "beamWalls": {
+  "note": "Top beam and trim. Walls carry flags.underfoot.wallspace = 'edges'. Levels 1-3 = up to 40 ft; the gaps in the trim are 30 ft up, the floor beyond is at 0 ft.",
+  "beamUnderside": {
+   "levels12": [
+    [
+     0,
+     262,
+     1920,
+     262
+    ]
+   ],
+   "level3": [
+    [
+     0,
+     262,
+     338,
+     262
+    ],
+    [
+     498,
+     262,
+     1345,
+     262
+    ],
+    [
+     1520,
+     262,
+     1920,
+     262
+    ]
+   ]
+  },
+  "braceSides_level3": [
+   [
+    345,
+    190,
+    338,
+    258
+   ],
+   [
+    440,
+    190,
+    498,
+    258
+   ],
+   [
+    1400,
+    190,
+    1345,
+    255
+   ],
+   [
+    1495,
+    190,
+    1520,
+    255
+   ]
+  ],
+  "trimTop_levels123": [
+   [
+    0,
+    95,
+    341,
+    95
+   ],
+   [
+    446,
+    95,
+    1402,
+    95
+   ],
+   [
+    1495,
+    95,
+    1920,
+    95
+   ]
+  ],
+  "gapSides_levels123": [
+   [
+    341,
+    95,
+    341,
+    187
+   ],
+   [
+    446,
+    95,
+    446,
+    187
+   ],
+   [
+    1402,
+    95,
+    1402,
+    187
+   ],
+   [
+    1495,
+    95,
+    1495,
+    187
+   ]
+  ],
+  "gapBottoms_levels12": [
+   [
+    341,
+    187,
+    446,
+    187
+   ],
+   [
+    1402,
+    187,
+    1495,
+    187
+   ]
+  ]
+ },
+ "walkway": {
+  "level": 3,
+  "note": "The cable bundle across the middle, a level 4 (40 ft) walkway; outlined from the GM's drawing (2026-12-10).",
+  "polygon": [
+   [
+    0,
+    420
+   ],
+   [
+    9,
+    420
+   ],
+   [
+    50,
+    437
+   ],
+   [
+    119,
+    442
+   ],
+   [
+    159,
+    453
+   ],
+   [
+    199,
+    473
+   ],
+   [
+    235,
+    505
+   ],
+   [
+    333,
+    541
+   ],
+   [
+    427,
+    564
+   ],
+   [
+    729,
+    582
+   ],
+   [
+    809,
+    581
+   ],
+   [
+    908,
+    568
+   ],
+   [
+    998,
+    581
+   ],
+   [
+    1095,
+    584
+   ],
+   [
+    1242,
+    557
+   ],
+   [
+    1439,
+    560
+   ],
+   [
+    1575,
+    554
+   ],
+   [
+    1610,
+    541
+   ],
+   [
+    1667,
+    540
+   ],
+   [
+    1737,
+    521
+   ],
+   [
+    1777,
+    522
+   ],
+   [
+    1920,
+    552
+   ],
+   [
+    1920,
+    636
+   ],
+   [
+    1703,
+    650
+   ],
+   [
+    1537,
+    643
+   ],
+   [
+    1497,
+    631
+   ],
+   [
+    1378,
+    621
+   ],
+   [
+    1335,
+    638
+   ],
+   [
+    1214,
+    640
+   ],
+   [
+    1148,
+    621
+   ],
+   [
+    1086,
+    615
+   ],
+   [
+    836,
+    621
+   ],
+   [
+    789,
+    634
+   ],
+   [
+    659,
+    643
+   ],
+   [
+    511,
+    630
+   ],
+   [
+    353,
+    627
+   ],
+   [
+    203,
+    560
+   ],
+   [
+    63,
+    531
+   ],
+   [
+    9,
+    492
+   ],
+   [
+    0,
+    492
+   ]
+  ]
+ },
+ "ladderFeet": [
+  {
+   "name": "Ladder: left bay to the stud top",
+   "foot": {
+    "rect": [
+     500,
+     432,
+     576,
+     490
+    ]
+   },
+   "stops": [
+    0,
+    3
+   ]
+  },
+  {
+   "name": "Ladder: over the conduit to the middle stud",
+   "foot": {
+    "rect": [
+     952,
+     402,
+     1012,
+     447
+    ]
+   },
+   "stops": [
+    0,
+    3
+   ]
+  },
+  {
+   "name": "Ladder: brace to the right stud",
+   "foot": {
+    "polygon": [
+     [
+      1398,
+      262
+     ],
+     [
+      1440,
+      226
+     ],
+     [
+      1480,
+      256
+     ],
+     [
+      1438,
+      292
+     ]
+    ]
+   },
+   "stops": [
+    2,
+    3
+   ]
+  },
+  {
+   "name": "Ladder: lower bay to the cable walkway",
+   "foot": {
+    "rect": [
+     985,
+     765,
+     1040,
+     815
+    ]
+   },
+   "stops": [
+    0,
+    3
+   ]
+  }
+ ],
+ "ladderFeetNote": "One changeLevel square at the foot of each ladder, clear of the walls, joining just the two levels it stops on (stops are level indexes from 0). Regions flagged underfoot.wallspace = 'ladder-foot'."
+}

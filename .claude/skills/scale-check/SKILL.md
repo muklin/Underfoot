@@ -5,15 +5,17 @@ description: Check a creature, object, map or Encounter against Underfoot's scal
 
 # Scale check
 
-The scale is a proposal until an ADR settles it (`CONTEXT.md`, Scale): **72 to 1**, one real inch is six feet of play. Folk are ordinary Medium creatures. Foundry keeps 5-foot (1.5 m) squares, so one square is about 2 cm of real floor.
+The scale is settled (`CONTEXT.md`, Scale; `docs/adr/0002-folk-10mm-one-square-10mm.md`): Folk are 10 mm tall and play as ordinary Medium creatures. Real distances convert at **150 to 1**. Foundry keeps 5-foot (1.5 m) squares, so one square is about 10 mm (1 cm) of real floor.
 
 ## Convert
 
-- Real centimetres × 0.4 × 6 = feet of play, so 1 cm is about 2.4 ft.
-- A 30 cm book is about 71 ft. A 6 cm mug is about 14 ft. A 2 mm crumb is about 6 inches.
-- Real grams to play weight: weight scales by 72 cubed. Do not convert: use the SRD weight for the size category, not the real one.
+- Real centimetres × 1.5 = metres of play, so 1 cm is about 5 ft (one square) and 1 mm is about 6 in.
+- A 30 cm book is 45 m (about 150 ft). A 6 cm mug is 9 m (about 30 ft). A 2 mm crumb is 30 cm (about 1 ft).
+- Real grams to play weight: do not convert. Use the SRD weight for the size category, not the real one.
 
 ## Size category from real body length
+
+*The table below is still the old 72 to 1 one and needs redoing for 10 mm squares.*
 
 | Real body | Play size | Category | Example |
 |---|---|---|---|
@@ -32,7 +34,7 @@ Gargantuan is a Menace of the world, not a stat block to beat. Where a Gargantua
 1. Is the creature's size category the one above? If not, why?
 2. Menace: can a Colony fight it? Ant, spider, beetle: yes. Mouse: with a trap. Rat, cat, dog: no.
 3. Does an Encounter against it have a way out that is not combat?
-4. Map: a battlemap square is 5 ft = about 2 cm real. A 3 m real room is about 140 squares across; a map is a part of a Room, never a whole one.
+4. Map: a battlemap square is 5 ft = about 1 cm real. A 3 m real room is about 300 squares across; a map is a part of a Room, never a whole one.
 5. Does the object read at a glance? A mug, a plug, a pencil: yes. A manual: no.
 6. Is the damage real? A cat paw, a vacuum, a flood hurt a Colony: they are Big Events or Hazards, not hit points.
 

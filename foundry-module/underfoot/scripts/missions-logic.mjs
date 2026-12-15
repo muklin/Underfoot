@@ -1,8 +1,10 @@
 // Mission rules, free of Foundry (docs/encounter-loop.md). The GM lists Missions at places. A Player
-// joins one; enough joined makes it ready. Its Encounters queue in the order Missions were raised,
-// unless the GM moves them.
+// joins one; enough joined makes it ready. A Mission has one Encounter in the Schedule at a time:
+// the next one. Confirmed lines, with all the Players they need, come before pending ones. A line
+// joins the bottom of its part: pending when raised, confirmed when its last Player joins. The GM
+// may move them.
 
-export const emptyBoard = () => ({ next: 1, missions: [], order: [] })
+export const emptyBoard = () => ({ next: 1, missions: [], order: [], random: [] })
 export const boardOf = stored => ({ ...emptyBoard(), ...stored })
 
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase()
@@ -45,36 +47,55 @@ export const joined = (mission, users) => marked(users, 'commits', mission.id)
 // Players who offer to run the foes of an Encounter: not those playing it.
 export const foePlayers = (line, users) => marked(users, 'foes', line.id).filter(u => !line.joined.some(j => j.id === u.id))
 
-// One line per Encounter still to play, of every Mission somebody has joined. A Mission with no
-// Encounters listed is one line.
+export const pending = line => line.short > 0
+
+// One line for every Mission somebody has joined: its next Encounter still to play, or the
+// Mission itself if none are listed. Later Encounters are not shown.
 export function schedule(board, users) {
   const lines = board.missions.flatMap(mission => {
     const playing = joined(mission, users)
     if (!playing.length || finished(mission)) return []
-    const encounters = mission.encounters.length ? mission.encounters : [{ id: mission.id, title: mission.title }]
-    return encounters.map((encounter, index) => ({
-      id: encounter.id, title: encounter.title, mission, index, joined: playing,
-      raised: playing[0].commits[mission.id], short: Math.max(0, mission.players - playing.length),
-    })).filter((_, index) => !encounters[index].played)
+    const next = mission.encounters.find(e => !e.played) ?? mission
+    const short = Math.max(0, mission.players - playing.length)
+    // When it reached its part: the first Player, or the one who made up the number.
+    const since = playing[short ? 0 : mission.players - 1].commits[mission.id]
+    return [{ id: next.id, title: next.title, mission, joined: playing, short, since }]
   })
-  const slot = line => { const at = board.order.indexOf(line.id); return at < 0 ? board.order.length : at }
-  return lines.sort((a, b) => slot(a) - slot(b) || a.raised - b.raised || a.index - b.index)
+  const slot = line => { const at = board.order.indexOf(slotKey(line)); return at < 0 ? board.order.length : at }
+  lines.sort((a, b) => pending(a) - pending(b) || slot(a) - slot(b) || a.since - b.since)
+  // Random Encounters happen now: on top, newest first.
+  const now = (board.random ?? []).map(r => ({ ...r, random: true, mission: null, joined: [], short: 0 }))
+  return [...now, ...lines]
 }
 
-// The GM moves a line up (-1) or down (1).
+export const addRandom = (board, entry) => ({ ...board, random: [entry, ...(board.random ?? [])] })
+
+// What the GM's order remembers a line by. Confirmed again later, it is a new arrival.
+const slotKey = line => pending(line) ? line.id : `${line.id}@${line.since}`
+
+// The GM moves a line up (-1) or down (1), within its part.
 export function move(board, users, id, by) {
-  const order = schedule(board, users).map(line => line.id)
-  const from = order.indexOf(id), to = from + by
-  if (from < 0 || to < 0 || to >= order.length) return board
+  const lines = schedule(board, users)
+  const order = lines.map(slotKey)
+  const from = lines.findIndex(line => line.id === id), to = from + by
+  if (from < 0 || to < 0 || to >= order.length || pending(lines[from]) !== pending(lines[to]) || lines[from].random || lines[to].random) return board
   ;[order[from], order[to]] = [order[to], order[from]]
   return { ...board, order }
 }
 
-export const played = (board, id) => ({
-  ...board,
-  missions: board.missions.map(m => ({
-    ...m,
-    done: m.done || m.id === id,
-    encounters: m.encounters.map(e => e.id === id ? { ...e, played: true } : e),
-  })),
-})
+// Marks a line played. The Mission's next Encounter joins at the end of the Schedule.
+export function played(board, users, id) {
+  if (board.random?.some(r => r.id === id)) return { ...board, random: board.random.filter(r => r.id !== id) }
+  const before = schedule(board, users)
+  const after = {
+    ...board,
+    missions: board.missions.map(m => ({
+      ...m,
+      done: m.done || m.id === id,
+      encounters: m.encounters.map(e => e.id === id ? { ...e, played: true } : e),
+    })),
+  }
+  const mission = before.find(line => line.id === id)?.mission
+  const next = schedule(after, users).find(line => mission && line.mission?.id === mission.id)
+  return { ...after, order: [...before.filter(line => line.id !== id && !line.random), ...(next ? [next] : [])].map(slotKey) }
+}

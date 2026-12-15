@@ -4,7 +4,7 @@
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { BOONS } from './card-effects.mjs'
+import { BOONS, THREATS } from './card-effects.mjs'
 import { load } from './deck.mjs'
 import { escape, roomName } from '../foundry-module/underfoot-cards/scripts/table.mjs'
 
@@ -29,7 +29,8 @@ const handIcon = (x, y, colour) => `<g transform="translate(${x} ${y}) scale(0.9
 <rect x="18" y="3" width="7" height="30" rx="3.5"/><rect x="27" y="5" width="7" height="28" rx="3.5"/>
 <rect x="36" y="11" width="6" height="22" rx="3"/><rect x="0" y="26" width="7" height="17" rx="3.5" transform="rotate(-35 3 34)"/></g>`
 
-export function cardPicture(card, rooms) {
+// `modifier`: a Threat modifier (a hazard or event), whose card says so.
+export function cardPicture(card, rooms, modifier = false) {
   const lines = (list, y, size, extra = '') => list.map((line, i) =>
     `<text x="250" y="${y + i * size * 1.3}" font-size="${size}" ${extra}>${escape(line)}</text>`).join('')
   const name = wrap(card.name, 18)
@@ -40,7 +41,7 @@ export function cardPicture(card, rooms) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="500" height="700" viewBox="0 0 500 700" font-family="Georgia, serif" text-anchor="middle">
 <rect width="500" height="700" rx="28" fill="${COLOURS[card.side]}"/>
 <rect x="18" y="18" width="464" height="664" rx="18" fill="#f4ecd8"/>
-<g fill="${COLOURS[card.side]}">${lines([card.side === 'boon' ? 'BOON' : 'THREAT'], 72, 26, 'letter-spacing="6"')}</g>
+<g fill="${COLOURS[card.side]}">${lines([card.side === 'boon' ? 'BOON' : modifier ? 'THREAT MODIFIER' : 'THREAT'], 72, 26, `letter-spacing="${modifier ? 4 : 6}"`)}</g>
 ${when === 'Keep' ? handIcon(405, 36, COLOURS[card.side]) : ''}
 <g fill="#241d14">${lines(name, 150, 44, 'font-weight="bold"')}${lines(where, nameEnd - 5, 22, 'opacity="0.7"')}
 ${lines(wrap(when, 30), 385, 28, 'font-style="italic"')}${lines(wrap(rest, 30), 385 + wrap(when, 30).length * 37 + 24, 28)}
@@ -59,11 +60,14 @@ export const backPicture = () => `<svg xmlns="http://www.w3.org/2000/svg" width=
 export function moduleData({ rooms, cards }) {
   // What each Boon card is built from.
   const boons = new Map(BOONS.map(({ n, ...boon }) => [n, boon]))
+  // Who and what a Threat brings.
+  const threats = new Map(THREATS.map(({ n, ...threat }) => [n, threat]))
   return {
     rooms: Object.fromEntries(rooms),
     cards: cards.map(c => ({
       ...c, img: `modules/underfoot-cards/cards/${fileName(c.key)}`,
       ...(c.side === 'boon' && boons.has(c.number) ? { boon: boons.get(c.number) } : {}),
+      ...(c.side === 'threat' && threats.has(c.number) ? { threat: threats.get(c.number) } : {}),
     })),
   }
 }
@@ -77,8 +81,10 @@ function build() {
   // Pictures of cards no longer in the tables stay: a card in play may still show one.
   const wanted = new Set(deck.cards.map(c => fileName(c.key)))
   if (wanted.size !== deck.cards.length) throw new Error('two card ids give the same picture file name')
+  const kinds = new Map(THREATS.map(({ n, kind }) => [n, kind]))
   for (const card of deck.cards) {
-    writeFileSync(resolve(pictures, fileName(card.key)), cardPicture(card, deck.rooms))
+    const modifier = card.side === 'threat' && ['hazard', 'event'].includes(kinds.get(card.number))
+    writeFileSync(resolve(pictures, fileName(card.key)), cardPicture(card, deck.rooms, modifier))
   }
   writeFileSync(resolve(pictures, 'back.svg'), backPicture())
   writeFileSync(resolve(MODULE, 'data/cards.json'), `${JSON.stringify(moduleData(deck), null, 1)}\n`)

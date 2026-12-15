@@ -236,6 +236,15 @@ test('only a Boon goes into a hand', () => {
   assert.equal(t.in('hand:sam').length, 0)
 })
 
+test('the GM may keep a Threat in their own hand; no one else may', () => {
+  const t = table()
+  t.do('move', { keys: ['a:threat', 'a:boon'], to: 'hand:gm' }, 'gm', true)
+  assert.deepEqual(t.in('hand:gm').sort(), ['a:boon', 'a:threat'])
+  assert.throws(() => t.do('move', { keys: ['a:threat'], to: 'hand:sam' }, 'gm', true), /only a Boon/)
+  assert.throws(() => t.do('move', { keys: ['a:threat'], to: 'hand:gm' }, 'sam', false), /only a Boon/)
+  assert.throws(() => t.do('move', { keys: ['a:threat'], to: 'hand:sam' }, 'sam', false), /only a Boon/)
+})
+
 test('a Boon in a defeated Encounter goes to the chosen Player\'s hand, once', () => {
   const numbered = (n, id, side, twin) => ({ ...card(id, side), number: n, twin })
   const t = table([numbered(1, 'torch', 'boon', 2), numbered(2, 'dark', 'threat', 1), numbered(3, 'start', 'threat')])

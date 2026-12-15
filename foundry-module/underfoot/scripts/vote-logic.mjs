@@ -18,7 +18,7 @@ export const removePitch = (book, id) => ({ ...book, pitches: book.pitches.filte
 export const voting = vote => vote?.status === 'voting'
 
 // One line of a list: the words on the left, the buttons on the right. Both are HTML.
-export const row = (words, buttons = '') => `<li style="display:flex;gap:.75em;align-items:center;margin-bottom:.4em">
+export const row = (words, buttons = '', attributes = '') => `<li ${attributes} style="display:flex;gap:.75em;align-items:center;margin-bottom:.4em">
   <span style="flex:1">${words}</span><span style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.25em">${buttons}</span></li>`
 export const list = rows => `<ul style="list-style:none;padding:0">${rows.join('')}</ul>`
 

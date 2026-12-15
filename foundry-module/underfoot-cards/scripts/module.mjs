@@ -1,7 +1,7 @@
 // Foundry entry: settings, Players' requests, macro commands, buttons.
 
 import { ID, applyMoves, ensureHands, loadData, readTable, refreshCards, saveState } from './store.mjs'
-import { apply, arrivals, bars, can, cardTitle, escape, roomName, twinText } from './table.mjs'
+import { apply, arrivals, bars, can, cardTitle, escape, placeOf, randomDraw, roomName, twinText } from './table.mjs'
 import { mountTray, openHand, openManager, openPick, redraw, toggleTray } from './windows.mjs'
 import { FOLDER as BOONS, buildBoons, roundOf } from './boons.mjs'
 
@@ -192,6 +192,24 @@ export async function makeBoons() {
 // Macro commands. Each runs with the rights of whoever triggers it.
 const api = {
   makeBoons: () => makeBoons(),
+  randomCards: async (room, seed) => {
+    const { cards, rooms } = await loadData()
+    return randomDraw(cards, new Map(Object.entries(rooms)), room, seed)
+  },
+  // Puts drawn cards in a place (the GM's own hand, or the Discard). A card already there stays; a card in a
+  // Player's hand is left alone. Says which moved and which were left.
+  file: async (keys, to) => {
+    const current = await table()
+    const moved = [], left = []
+    for (const key of keys) {
+      const here = placeOf(current, key)
+      if (here === to) continue
+      if (here.startsWith('hand:') && !game.users.get(here.slice(5))?.isGM) left.push(key)
+      else moved.push(key)
+    }
+    if (moved.length) await request('move', { keys: moved, to })
+    return { moved, left }
+  },
   open: () => openManager(),
   pickWindow: () => openPick(),
   draw: ({ room = '', showAll = false } = {}) => request('draw', { room, showAll }),
@@ -249,9 +267,10 @@ Hooks.on('dnd5e.postUseLinkedSpell', ({ item }) => {
 
 // Foundry's own Draw, Pass and Deal buttons keep the same rule: no Threat goes into a hand.
 function refuse(stacks, cards) {
+  // The GM's own hand may hold a Threat; a Player's hand holds Boons only.
   if (!stacks.some((stack, i) => stack.getFlag(ID, 'role') === 'hand'
-    && cards[i].some(card => bars(card.flags?.[ID]?.side, 'hand:')))) return true
-  ui.notifications.warn('Underfoot: only a Boon can go into a hand.')
+    && cards[i].some(card => bars(card.flags?.[ID]?.side, 'hand:', game.users.get(stack.getFlag(ID, 'userId'))?.isGM)))) return true
+  ui.notifications.warn("Underfoot: only a Boon can go into a Player's hand.")
   return false
 }
 Hooks.on('passCards', (_from, to, { toCreate }) => refuse([to], [toCreate]))

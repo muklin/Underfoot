@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { test } from 'node:test'
-import { entryFor, hotspotsPage, pathFor, plan, titleOf, wanted } from '../foundry-module/underfoot/scripts/journal-logic.mjs'
-import { sync } from '../foundry-module/underfoot/scripts/journal.mjs'
+import { entryFor, hotspotsPage, linked, moved, pictures, served, unserved, pathFor, plan, titleOf, wanted } from '../foundry-module/underfoot/scripts/journal-logic.mjs'
+import { shareRooms, sync, syncHomePicture } from '../foundry-module/underfoot/scripts/journal.mjs'
 
 test('templates and pictures stay out; files group into journals', () => {
   assert.ok(wanted('people/old-bodkin.md'))
@@ -14,6 +14,9 @@ test('templates and pictures stay out; files group into journals', () => {
   assert.deepEqual(entryFor('scenes/old-deck/encounters/a.md'), { dir: 'scenes/old-deck', name: 'Scene: Old Deck' })
   assert.equal(pathFor('scenes/deck', 'Wētā at Night!', new Set()), 'scenes/deck/encounters/weta-at-night.md')
   assert.equal(pathFor('people', 'Ann', new Set(['people/ann.md'])), 'people/ann-2.md')
+  assert.deepEqual(entryFor('places/villages/boxtown.md'), { dir: 'villages', name: 'Villages' })
+  assert.deepEqual(entryFor('places/boxtown.md'), { dir: 'places', name: 'Places' })
+  assert.equal(pathFor('villages', 'Boxtown', new Set()), 'places/villages/boxtown.md')
   assert.equal(titleOf('people/x.md', '# Old Bodkin *(proposed)*\n\ntext'), 'Old Bodkin (proposed)')
 })
 
@@ -48,7 +51,7 @@ function disk(tree) {
 }
 const file = (tree, name) => ({
   kind: 'file',
-  getFile: async () => ({ text: async () => tree[name] }),
+  getFile: async () => ({ text: async () => tree[name], arrayBuffer: async () => new TextEncoder().encode(tree[name]).buffer }),
   createWritable: async () => ({ write: async text => { tree[name] = text }, close: async () => {} }),
 })
 
@@ -72,7 +75,10 @@ function foundry() {
           const entry = doc({ ...data, folder: folders.find(f => f.id === data.folder) })
           const pages = []
           entry.pages = { contents: pages }
-          entry.update = async ({ folder: to, ...rest }) => Object.assign(entry, rest, to ? { folder: folders.find(f => f.id === to) } : {})
+          entry.update = async ({ folder: to, 'ownership.default': level, ...rest }) => {
+            if (level !== undefined) entry.ownership = { default: level }
+            Object.assign(entry, rest, to ? { folder: folders.find(f => f.id === to) } : {})
+          }
           entry.createEmbeddedDocuments = async (_name, made) => made.map(p => { const page = doc(p); pages.push(page); return page })
           journal.push(entry)
           return entry
@@ -91,15 +97,15 @@ test('in Foundry: files become pages, and edits travel both ways', async () => {
     scenes: { deck: { 'scene.md': '# Deck\n', 'deck.webp': 'x' } },
   }
   const folder = disk(tree)
-  assert.deepEqual(await sync(folder), { toFoundry: 3, toFiles: 0, conflicts: [] })
+  assert.deepEqual(await sync(folder), { toFoundry: 3, toFiles: 0, conflicts: [], home: false })
   assert.deepEqual(journal.map(e => e.name).sort(), ['Party and index', 'People', 'Scene: Deck'])
   assert.ok(journal.every(e => e.ownership.default === 0))
-  assert.deepEqual(await sync(folder), { toFoundry: 0, toFiles: 0, conflicts: [] })
+  assert.deepEqual(await sync(folder), { toFoundry: 0, toFiles: 0, conflicts: [], home: false })
 
   // Written at the table, and written in the file.
   page('Bo').text = { format: 2, markdown: '# Bo\nsmith, owes us' }
   tree.scenes.deck['scene.md'] = '# Deck\nflooded\n'
-  assert.deepEqual(await sync(folder), { toFoundry: 1, toFiles: 1, conflicts: [] })
+  assert.deepEqual(await sync(folder), { toFoundry: 1, toFiles: 1, conflicts: [], home: false })
   assert.equal(tree.people['bo.md'], '# Bo\nsmith, owes us\n')
   assert.match(page('Deck').text.markdown, /flooded/)
 
@@ -115,7 +121,7 @@ test('in Foundry: files become pages, and edits travel both ways', async () => {
   assert.deepEqual((await sync(folder)).conflicts, ['people/bo.conflict.md'])
   assert.equal(tree.people['bo.conflict.md'], '# Bo\ndead\n')
   assert.match(page('Bo').text.markdown, /alive/)
-  assert.deepEqual(await sync(folder), { toFoundry: 0, toFiles: 0, conflicts: [] })
+  assert.deepEqual(await sync(folder), { toFoundry: 0, toFiles: 0, conflicts: [], home: false })
 
   await assert.rejects(sync(disk({ 'README.md': '# Underfoot' })), /not the campaign folder/)
 
@@ -159,9 +165,18 @@ test('in Foundry: files become pages, and edits travel both ways', async () => {
   const again = journal.find(e => e.name === 'Ground floor Hall')
   assert.equal(again.folder.name, 'Basement')
   assert.equal(hall.flags.underfoot.hotspot.link, again.uuid)
-  assert.deepEqual(await sync(folder), { toFoundry: 0, toFiles: 0, conflicts: [] })
+  assert.deepEqual(await sync(folder), { toFoundry: 0, toFiles: 0, conflicts: [], home: false })
   assert.ok(!journal.some(e => e.pages.contents.some(p => p.name === 'Hotspots')))
   assert.match(hotspotsPage([]), /None yet/)
+
+  // Share Rooms reaches the room journals only.
+  Object.assign(game, { user: { isGM: true } })
+  Object.assign(globalThis, { ui: { notifications: { info() {}, warn() {} } } })
+  const shown = () => journal.filter(e => e.ownership.default === 2).map(e => e.name)
+  assert.equal(await shareRooms(true), 1)
+  assert.deepEqual(shown(), ['Ground floor Hall'])
+  assert.equal(await shareRooms(false), 1)
+  assert.deepEqual(shown(), [])
 })
 
 test('the real campaign folder passes the folder check', () => {
@@ -171,4 +186,43 @@ test('the real campaign folder passes the folder check', () => {
     return statSync(path).isDirectory() ? walk(path) : [path]
   })
   assert.ok(walk('campaign').filter(p => wanted(p.slice('campaign/'.length))).length >= 7)
+})
+
+test('pictures beside a file are found; web and Foundry paths are left alone', () => {
+  const text = '![a](image/x/1.jpg)\n![b](https://x/y.png) ![c](/icons/d.svg) ![d](<../map.png>)'
+  assert.deepEqual(pictures(text), ['image/x/1.jpg', '../map.png'])
+  assert.equal(linked('rooms/garden/a.md', 'image/x/1.jpg'), 'rooms/garden/image/x/1.jpg')
+  assert.equal(linked('rooms/garden/a.md', '../b%20c.png'), 'rooms/b c.png')
+  assert.equal(linked('party.md', '../secret.png'), null)
+
+  // To the page and back again, and a file moved to another Level still finds its picture.
+  const page = 'rooms/garden/a.md', source = '# A\n![x](image/a/1.jpg)\n![y](underfoot/rooms/b.webp) ![z](../map.png)'
+  const shown = served(source, page)
+  assert.match(shown, /\(underfoot\/pictures\/rooms\/garden\/image\/a\/1\.jpg\)/)
+  assert.match(shown, /\(underfoot\/rooms\/b\.webp\) !\[z\]\(underfoot\/pictures\/rooms\/map\.png\)/)
+  assert.equal(unserved(shown, page), source)
+  assert.match(moved(source, page, 'rooms/ground/a.md'), /\(\.\.\/garden\/image\/a\/1\.jpg\)/)
+})
+
+test('the Home picture is copied in under a hash name and set on the Home scene, once', async () => {
+  const tree = { scenes: { home: { 'home.jpg': 'picture one' } } }
+  const level = { background: { src: 'Scenes/home/home.jpg' }, async update(change) { this.background.src = change['background.src'] } }
+  const sent = []
+  Object.assign(globalThis, {
+    game: { scenes: { contents: [{ getFlag: (_scope, key) => key === 'home', levels: { contents: [level] } }] } },
+    foundry: { applications: { apps: { FilePicker: { implementation: {
+      createDirectory: async () => {},
+      upload: async (_source, dir, file) => { sent.push(`${dir}/${file.name}`) },
+    } } } } },
+    fetch: async () => ({ ok: false }),
+  })
+  assert.equal(await syncHomePicture(disk(tree)), true)
+  assert.match(level.background.src, /^Scenes\/home\/home-[0-9a-f]{8}\.jpg$/)
+  assert.deepEqual(sent, [level.background.src])
+  // Unchanged: nothing more is sent. Changed: a new name.
+  assert.equal(await syncHomePicture(disk(tree)), false)
+  const first = level.background.src
+  tree.scenes.home['home.jpg'] = 'picture two'
+  assert.equal(await syncHomePicture(disk(tree)), true)
+  assert.notEqual(level.background.src, first)
 })

@@ -27,7 +27,6 @@ A tabletop game for 4-5 Players: folk 10 mm tall living in a human house. Played
 - Scenes are seen top down; other views are for art only. The whole House is also shown as a cutaway dollhouse.
 - Folk build from what is to hand. A Village's look follows its materials.
 - Villages are hidden: a human glancing in misses them.
-- One Village is pictured: scrap houses on a bare patch of shag carpet, in a corner behind the couch, roofed over by carpet threads, with holes into the wall space (`art/cues.md`).
 - There is magic: Boon cards include magic items.
 - Players shape the world. They pick only from cards the game runner makes, and more cards join as a result of what Players do.
 - A fallen pencil is a fallen tree trunk. A cat's paw on the floor is dread.
@@ -133,7 +132,7 @@ A piece of storyline Players can take on, with the Scenes and Encounters it need
 _Avoid_: story Encounter (for the whole), quest
 
 **Schedule**:
-The Encounters of joined Missions, in the order the Missions were raised, as the Players see them on the Home scene. The GM may reorder it at any time.
+The next Encounter of each joined Mission, confirmed ones (with all their Players) before pending ones, each in the order it got there, as the Players see them on the Home scene. The GM may reorder it at any time.
 _Avoid_: queue
 
 **Foe player** *(proposed)*:
@@ -214,6 +213,10 @@ A card holding something good: a magic item, a one-time use or a special effect.
 A card holding a dangerous situation or an enemy NPC. Either kept by a Player or set off at a certain time. Not a Guild Wars Threat: it has no rank.
 _Avoid_: Threat (alone), Event Card
 
+**Threat modifier**:
+A hazard or event Threat card: not an enemy for a whole Encounter. It is drawn with the Encounter's Threat (a creature or a named NPC); if it fires during the Encounter, the GM may use it, and if not it is left. A Threat on its own is an enemy.
+_Avoid_: Event Card
+
 **Card number**:
 Each card's own number. It never changes.
 
@@ -222,14 +225,14 @@ The linked card on the other side: a Threat for a Boon, a Boon for a Threat. Eac
 _Avoid_: paired card (a Pair is what a Player picks)
 
 **Encounter draw**:
-How cards start an Encounter. Draw a card from the Encounter stack. If it has a Twin, fetch the Twin from the Deck as the second card; if not, draw a second card. A card that matches the Room (dark, lounge...) is in the Encounter. A Threat and a Boon together are both in. Two Threats, or two Boons, are not in. What is not discarded defines the Encounter. If nothing remains, the Encounter is empty and the party has free passage. Other edge cases: `docs/deck/rules.md`.
+How cards start an Encounter. Draw a card from the Encounter stack. If it has a Twin, fetch the Twin from the Deck as the second card; if not, draw a second card. A card that matches the Room (dark, lounge...) is in the Encounter. A Threat and a Boon together are both in. Two Threats, or two Boons, are not in. A random Encounter now draws three cards: a Threat, a Threat modifier and a Boon (`docs/adr/0009-three-cards-a-threat-modifier.md`); the Boon is the Twin of the Threat, else of the modifier, else any that suits the Room. What is not discarded defines the Encounter. If nothing remains, the Encounter is empty and the party has free passage. Other edge cases: `docs/deck/rules.md`.
 
 **Keep**:
 The mark of a card a Player keeps in their hand. A Player plays a kept Boon out of their hand to create its item, and gives the item to a character.
 _Avoid_: Hold
 
 **Hand**:
-The cards a Player keeps, shown with a hand icon. Boons only: no Threat goes into a hand, at this stage. A Boon arrives when the Player defeats an Encounter it was present in.
+The cards a Player keeps, shown with a hand icon. A Player's hand holds Boons only: no Threat goes into it, at this stage. The GM's own hand may also hold a drawn Threat and Threat modifier, kept for later (`docs/adr/0009-three-cards-a-threat-modifier.md`). A Boon arrives when the Player defeats an Encounter it was present in.
 
 **When**:
 The mark of a card that goes off at the moment it names.
@@ -252,7 +255,7 @@ Where a drawn card goes.
 
 ## Scale
 
-A Folk is **10 mm** tall and plays as a normal Medium creature about 5 feet tall; the house is enormous. 10 mm of the real world is 5 feet of play, so one Foundry square is 10 mm of real floor. A 30 cm book is a 150-foot wall. A creature takes its true size on the map; how hard it is to fight is tuned separately (`docs/adr/0002-folk-10mm-one-square-10mm.md`).
+A Folk is **10 mm** tall and plays as a normal Medium creature about 5 feet tall; the house is enormous. 10 mm of the real world is 5 feet of play, so one Foundry square is 10 mm of real floor. Distances convert at **150 to 1**: 1 cm of real distance is 1.5 m of play (about one square), so a 30 cm book is a 45 m wall, about 150 feet. Use 150 for every real distance (heights, gaps, spans); Folk themselves stay 10 mm tall. A creature takes its true size on the map; how hard it is to fight is tuned separately (`docs/adr/0002-folk-10mm-one-square-10mm.md`).
 
 ## Play (shape, subject to the open decisions)
 

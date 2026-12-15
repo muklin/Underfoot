@@ -1,6 +1,6 @@
 # Side Stairs
 
-Fourteen overhanging terrace ledges in a row, each one a hundred times your height. Going down is quick - surviving is the craft.
+![1796786983215](<image/side-stairs/1796786983215.jpg>)Fourteen overhanging terrace ledges in a row, each one a hundred times your height. Going down is quick - surviving is the craft.
 
 A bent paperclip with a strong hook is worth more than a sword here. Old hands also speak of crinkled foil wings that turn a fall into a long, embarrassing float.
 

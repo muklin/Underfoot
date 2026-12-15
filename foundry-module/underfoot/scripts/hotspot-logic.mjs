@@ -25,6 +25,69 @@ function boundsOf(points) {
   return { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top }
 }
 
+// A traced polygon's corners on the scene, turned as the drawing is, without the closing repeat.
+export function outlineOf({ x, y, rotation = 0, shape }) {
+  const { points, width, height } = shape
+  const cos = Math.cos(rotation * Math.PI / 180), sin = Math.sin(rotation * Math.PI / 180)
+  const corners = []
+  for (let i = 0; i < points.length; i += 2) {
+    const dx = points[i] - width / 2, dy = points[i + 1] - height / 2
+    corners.push([x + width / 2 + dx * cos - dy * sin, y + height / 2 + dx * sin + dy * cos])
+  }
+  const [first] = corners, last = corners.at(-1)
+  if (corners.length > 3 && Math.hypot(first[0] - last[0], first[1] - last[1]) < 0.01) corners.pop()
+  return corners
+}
+
+// The change that gives a drawing those corners: a closed polygon, no longer turned.
+export function shapeFrom(corners) {
+  const round = n => Math.round(n * 100) / 100
+  const xs = corners.map(c => c[0]), ys = corners.map(c => c[1])
+  const x = round(Math.min(...xs)), y = round(Math.min(...ys))
+  return {
+    x, y, rotation: 0,
+    shape: {
+      type: 'p', width: Math.ceil(Math.max(...xs) - x), height: Math.ceil(Math.max(...ys) - y),
+      points: [...corners, corners[0]].flatMap(([px, py]) => [round(px - x), round(py - y)]),
+    },
+  }
+}
+
+// The floors hotspots are listed by, top down, and the garden.
+export const FLOORS = ['upstairs', 'ground', 'basement', 'garden']
+export const floorName = floor => floor ? floor[0].toUpperCase() + floor.slice(1) : 'Other'
+
+const cornersOf = drawing => {
+  const { shape, x, y } = drawing
+  if (shape?.type === 'p') return outlineOf(drawing)
+  return shape ? [[x, y], [x + shape.width, y], [x + shape.width, y + shape.height], [x, y + shape.height]] : []
+}
+const holds = (corners, [x, y]) => corners.reduce((hit, [x1, y1], i) => {
+  const [x2, y2] = corners[(i + 1) % corners.length]
+  return (y1 > y) !== (y2 > y) && x < x1 + (y - y1) * (x2 - x1) / (y2 - y1) ? !hit : hit
+}, false)
+
+// The floor of each drawing's hotspot: that of its room journal. One with none, such as a Village,
+// takes the floor of the room it lies in. `journals` are looked up by name for other links.
+export function floorsOf(drawings, { resolve = () => null, journals = [] } = {}) {
+  const level = entry => entry?.folder?.getFlag?.(ID, 'level') ?? ''
+  const own = drawings.map(drawing => {
+    const spot = spotOf(drawing)
+    if (!spot) return ''
+    const target = spot.link && spot.link !== MISSIONS ? resolve(spot.link) : null
+    return level(target?.documentName === 'JournalEntryPage' ? target.parent : target)
+      || level(journals.find(entry => entry.name === spot.name && level(entry)))
+  })
+  const rooms = drawings.map((drawing, i) => ({ floor: own[i], corners: own[i] ? cornersOf(drawing) : [] })).filter(room => room.floor)
+  return drawings.map((drawing, i) => {
+    if (own[i] || !spotOf(drawing)) return own[i]
+    const corners = cornersOf(drawing)
+    if (!corners.length) return ''
+    const centre = [0, 1].map(axis => corners.reduce((sum, c) => sum + c[axis], 0) / corners.length)
+    return rooms.find(room => holds(room.corners, centre))?.floor ?? ''
+  })
+}
+
 // The change that makes a drawing a hotspot. The drawing is hidden, so Players never see the trace.
 export const marked = form => ({
   hidden: true,
@@ -57,11 +120,11 @@ export async function follow(spot, { user, resolve, warn, board }) {
       break
     case 'JournalEntryPage':
       if (!may('OBSERVER')) return warn(NOTHING), null
-      target.parent.sheet.render(true, { pageId: target.id })
+      await target.parent.sheet.render(true, { pageId: target.id })
       break
     default:
       if (!may('OBSERVER')) return warn(NOTHING), null
-      target.sheet.render(true)
+      await target.sheet.render(true)
   }
   return target
 }

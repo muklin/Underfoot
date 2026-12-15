@@ -48,6 +48,23 @@ const bySalt = (cards, salt) => cards
 export const fold = text => String(text).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const plain = name => fold(name).replace(/\*/g, '').replace(/’/g, "'").trim().replace(/\s+/g, ' ')
 
+// A Threat modifier is a hazard or an event: a Threat card that is not an enemy for the whole Encounter.
+// It may fire during an Encounter; the GM chooses whether to use it (docs/adr/0009). Creatures and NPCs are Threats.
+export const isModifier = card => card.side === 'threat' && ['hazard', 'event'].includes(card.threat?.kind)
+
+// For a random Encounter at a Room, three cards, drawn from all the cards by seed; nothing moves.
+// A Threat and a Threat modifier that suit it come first. The Boon is the Twin of the Threat, else the Twin
+// of the modifier, else one that suits the Room.
+export function randomDraw(cards, rooms, room, seed) {
+  const suited = pool => bySalt(eligible(pool, rooms, room), c => `${seed}/${c.key}`)[0]
+  const threat = suited(cards.filter(c => c.side === 'threat' && !isModifier(c)))
+  if (!threat) throw new Error(`no Threat card suits "${room}"`)
+  const modifier = suited(cards.filter(isModifier)) ?? null
+  const twinOf = card => card?.twin == null ? null : cards.find(c => c.number === card.twin && c.side === 'boon') ?? null
+  const boon = twinOf(threat) ?? twinOf(modifier) ?? suited(cards.filter(c => c.side === 'boon')) ?? null
+  return { threat, modifier, boon }
+}
+
 // A card by key or by name.
 export function find(table, wanted) {
   const card = table.cards.get(wanted)
@@ -61,7 +78,8 @@ const FROM_LEVEL = { rare: 5, veryRare: 11, legendary: 17 }
 export const unlocked = (card, level = 1) => card.boon?.type === 'loot' || level >= (FROM_LEVEL[card.boon?.rarity] ?? 0)
 
 // A hand holds Boons only.
-export const bars = (side, place) => side === 'threat' && place.startsWith('hand:')
+// The GM's own hand may hold anything (a Threat or modifier kept for later, docs/adr/0009); `own` says it is theirs.
+export const bars = (side, place, own = false) => side === 'threat' && place.startsWith('hand:') && !own
 
 const at = (table, place) => [...table.cards.values()].filter(c => placeOf(table, c.key) === place)
 
@@ -96,12 +114,12 @@ function relocate(table, cards, to, { top = false, pick } = {}) {
 }
 
 const operations = {
-  move(table, { keys, to, top }) {
+  move(table, { keys, to, top }, userId, isGM) {
     if (!isPlace(to)) throw new Error(`no place called "${to}"`)
     if (!keys?.length) throw new Error('choose a card')
     const cards = [...new Set(keys.map(k => find(table, k)))]
     for (const card of cards) {
-      if (bars(card.side, to)) throw new Error(`${card.name} is a Threat: only a Boon can go into a hand`)
+      if (bars(card.side, to, isGM && to === `hand:${userId}`)) throw new Error(`${card.name} is a Threat: only a Boon can go into a Player's hand`)
       if (placeOf(table, card.key) === to) {
         throw new Error(`${card.name} is already there: ${PLACE_NAMES[to] ?? 'that hand'}`)
       }
